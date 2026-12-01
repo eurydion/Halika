@@ -1,0 +1,7 @@
+fastapi
+uvicorn[standard]
+qrcode[pil]
+python-dotenv
+email-validator
+pytest
+httpx2

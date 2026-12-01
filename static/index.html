@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Halika</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Inter:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/static/css/halika.css" />
+  </head>
+  <body>
+    <main class="page">
+      <header class="header">
+        <h1 class="wordmark">Halika</h1>
+      </header>
+
+      <p class="event-line">{{EVENT_NAME}} — {{EVENT_DATE}} — {{EVENT_VENUE}}</p>
+
+      <section class="card">
+        <form id="register-form" class="stack-24" novalidate>
+          <div>
+            <label for="full_name">Full Name</label>
+            <input id="full_name" name="full_name" type="text" autocomplete="name" required />
+            <p id="error-full_name" class="error-text" hidden aria-live="polite"></p>
+          </div>
+
+          <div>
+            <label for="email">Email Address</label>
+            <input id="email" name="email" type="email" autocomplete="email" required />
+            <p id="error-email" class="error-text" hidden aria-live="polite"></p>
+          </div>
+
+          <div>
+            <label for="organization">Organization</label>
+            <input
+              id="organization"
+              name="organization"
+              type="text"
+              autocomplete="organization"
+              required
+            />
+            <p id="error-organization" class="error-text" hidden aria-live="polite"></p>
+          </div>
+
+          <div>
+            <label for="contact_number">Contact Number</label>
+            <input id="contact_number" name="contact_number" type="tel" autocomplete="tel" required />
+            <p id="error-contact_number" class="error-text" hidden aria-live="polite"></p>
+          </div>
+
+          <button id="submit-btn" class="btn btn-primary" type="submit">Register</button>
+        </form>
+      </section>
+
+      <footer>{{EVENT_NAME}} — {{EVENT_DATE}}</footer>
+    </main>
+
+    <script src="/static/js/register.js"></script>
+  </body>
+</html>

@@ -1,0 +1,214 @@
+:root {
+  --black: #000000;
+  --white: #ffffff;
+  --gray-100: #f5f5f5;
+  --gray-300: #d4d4d4;
+  --gray-500: #6b6b6b;
+
+  --font-body: "Inter", system-ui, sans-serif;
+  --font-head: "Fredoka One", "Fredoka", "Inter", sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--font-body);
+  background: var(--white);
+  color: var(--black);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+h1,
+h2,
+h3,
+.wordmark {
+  font-family: var(--font-head);
+  font-weight: 400;
+  letter-spacing: 0;
+  margin: 0;
+}
+
+h1 {
+  font-size: 40px;
+}
+
+h2 {
+  font-size: 28px;
+}
+
+small,
+.small {
+  font-size: 14px;
+}
+
+.page {
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 24px 16px;
+}
+
+.header {
+  margin-bottom: 24px;
+}
+
+.event-line {
+  color: var(--gray-500);
+  font-size: 14px;
+  margin: 0 0 24px;
+}
+
+.card {
+  border: 1px solid var(--black);
+  padding: 24px;
+  border-radius: 4px;
+}
+
+.stack-24 > * + * {
+  margin-top: 24px;
+}
+
+.stack-48 > * + * {
+  margin-top: 48px;
+}
+
+label {
+  display: block;
+  font-size: 14px;
+  font-weight: 500;
+  margin-bottom: 8px;
+}
+
+input,
+button,
+textarea,
+select {
+  font-family: var(--font-body);
+  font-size: 16px;
+}
+
+input,
+textarea,
+select {
+  width: 100%;
+  min-height: 48px;
+  border: 1px solid var(--black);
+  border-radius: 4px;
+  padding: 14px;
+  background: var(--white);
+  color: var(--black);
+}
+
+input:focus,
+textarea:focus,
+select:focus,
+button:focus {
+  outline: 2px solid var(--black);
+  outline-offset: 1px;
+}
+
+input[aria-invalid="true"] {
+  border-width: 2px;
+}
+
+.btn {
+  width: 100%;
+  min-height: 48px;
+  border-radius: 4px;
+  border: 1px solid var(--black);
+  padding: 14px;
+  cursor: pointer;
+  transition: opacity 100ms linear;
+}
+
+.btn-primary {
+  background: var(--black);
+  color: var(--white);
+  font-weight: 600;
+}
+
+.btn-primary:hover,
+.btn-primary:active {
+  background: var(--white);
+  color: var(--black);
+}
+
+.btn-secondary {
+  background: var(--white);
+  color: var(--black);
+}
+
+.btn:disabled {
+  background: var(--gray-300);
+  color: var(--gray-500);
+  border-color: var(--gray-300);
+  cursor: not-allowed;
+}
+
+.error-text {
+  margin-top: 8px;
+  font-size: 14px;
+  font-weight: 700;
+  padding-left: 10px;
+  border-left: 3px solid var(--black);
+}
+
+.result-card {
+  width: 100%;
+  padding: 16px;
+  border-radius: 4px;
+}
+
+.result-card.status-ok {
+  background: var(--black);
+  color: var(--white);
+}
+
+.result-card.status-other {
+  background: var(--white);
+  color: var(--black);
+  border: 3px solid var(--black);
+}
+
+.result-title {
+  font-family: var(--font-head);
+  font-size: 28px;
+  margin-bottom: 8px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  border-top: 1px solid var(--black);
+  border-bottom: 1px solid var(--black);
+}
+
+thead th {
+  text-align: left;
+  padding: 12px 8px;
+  border-bottom: 1px solid var(--gray-300);
+}
+
+tbody td {
+  padding: 12px 8px;
+  border-bottom: 1px solid var(--gray-300);
+}
+
+footer {
+  margin-top: 48px;
+  color: var(--gray-500);
+  font-size: 14px;
+}
+
+.hidden {
+  display: none;
+}

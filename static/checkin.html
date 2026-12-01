@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Halika — Check-in</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Inter:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/static/css/halika.css" />
+    <script src="https://unpkg.com/html5-qrcode" defer></script>
+  </head>
+  <body>
+    <main class="page">
+      <header class="header">
+        <h1 class="wordmark">Halika</h1>
+      </header>
+
+      <section id="pin-section" class="card">
+        <form id="pin-form" class="stack-24">
+          <div>
+            <label for="pin">Staff PIN</label>
+            <input id="pin" name="pin" type="password" inputmode="numeric" required />
+            <p id="pin-error" class="error-text" hidden aria-live="polite"></p>
+          </div>
+          <button class="btn btn-primary" type="submit">Continue</button>
+        </form>
+      </section>
+
+      <section id="scanner-section" class="card stack-24 hidden">
+        <div>
+          <label for="device-label">Device Label (optional)</label>
+          <input id="device-label" name="device-label" type="text" placeholder="Door 1" />
+        </div>
+
+        <div class="stack-24">
+          <div id="reader" style="width: 100%;"></div>
+          <button id="camera-toggle" class="btn btn-secondary" type="button">Start camera</button>
+        </div>
+
+        <form id="manual-form" class="stack-24">
+          <div>
+            <label for="manual-input">Scanner/Manual Input</label>
+            <input id="manual-input" name="manual-input" type="text" autocomplete="off" />
+          </div>
+          <button class="btn btn-primary" type="submit">Submit code</button>
+        </form>
+
+        <div id="result" class="result-card status-other" aria-live="polite">
+          <div class="result-title">READY</div>
+          <p>Scan a QR code to check in.</p>
+        </div>
+      </section>
+
+      <footer>{{EVENT_NAME}} — {{EVENT_DATE}}</footer>
+    </main>
+
+    <script src="/static/js/checkin.js"></script>
+  </body>
+</html>
