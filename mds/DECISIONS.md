@@ -2,7 +2,7 @@
 
 ## 2026-12-02 — Step 0 bootstrap approach
 
-- **Decision:** Use FastAPI static serving + minimal server-rendered placeholder via `FileResponse` for `/`.
+- **Decision:** Use FastAPI static serving + lightweight string replacement rendering for static HTML pages.
 - **Reason:** Meets Step 0 quickly with zero template dependency and no build step.
 - **Alternatives rejected:**
   - Jinja templates now: adds complexity before needed.
