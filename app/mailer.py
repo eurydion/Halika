@@ -15,23 +15,21 @@ TEMPLATE_PATH = Path(__file__).resolve().parent / "templates" / "email.html"
 
 
 def _render_email_html(attendee: dict[str, str]) -> str:
-    settings = get_settings()
     template = TEMPLATE_PATH.read_text(encoding="utf-8")
     return (
         template.replace("{{FULL_NAME}}", html.escape(attendee["full_name"]))
-        .replace("{{EVENT_NAME}}", html.escape(settings.event_name))
-        .replace("{{EVENT_DATE}}", html.escape(settings.event_date))
-        .replace("{{EVENT_VENUE}}", html.escape(settings.event_venue))
+        .replace("{{EVENT_NAME}}", html.escape(attendee["event_name"]))
+        .replace("{{EVENT_DATE}}", html.escape(attendee["event_date"]))
+        .replace("{{EVENT_VENUE}}", html.escape(attendee["event_venue"]))
         .replace("{{REGISTRATION_ID}}", html.escape(attendee["id"]))
     )
 
 
 def _render_email_text(attendee: dict[str, str]) -> str:
-    settings = get_settings()
     return (
         f"Halika\n\n"
         f"You're registered, {attendee['full_name']}.\n\n"
-        f"{settings.event_name}\n{settings.event_date}\n{settings.event_venue}\n\n"
+        f"{attendee['event_name']}\n{attendee['event_date']}\n{attendee['event_venue']}\n\n"
         "Show this QR code at the door.\n"
         f"Registration ID: {attendee['id']}\n"
     )
@@ -39,7 +37,7 @@ def _render_email_text(attendee: dict[str, str]) -> str:
 
 def _build_message(attendee: dict[str, str]) -> tuple[EmailMessage, str]:
     settings = get_settings()
-    subject = f"Your ticket for {settings.event_name}"
+    subject = f"Your ticket for {attendee['event_name']}"
     sender = f"{settings.email_from_name} <{settings.email_from}>" if settings.email_from else settings.email_from_name
     recipient = attendee["email"]
 

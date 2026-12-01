@@ -1,6 +1,6 @@
 # Halika
 
-Halika is a lightweight event registration + QR ticket + check-in web app (FastAPI + SQLite + vanilla HTML/CSS/JS).
+Halika is a lightweight multi-event registration + QR ticket + check-in web app (FastAPI + SQLite + vanilla HTML/CSS/JS).
 
 ## 1) Local setup
 
@@ -12,13 +12,14 @@ copy .env.example .env
 
 Fill `.env`:
 
-- `EVENT_NAME`, `EVENT_DATE`, `EVENT_VENUE`
 - `BASE_URL` (local: `http://localhost:8000`)
 - `SECRET_KEY` (long random string)
-- `CHECKIN_PIN` (6+ digits)
 - `EMAIL_MODE` (`console` for local, `smtp` for real sending)
 - `EMAIL_FROM`, `EMAIL_FROM_NAME`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`
 - `DB_PATH` (default `halika.db`)
+- `ADMIN_EMAIL`, `ADMIN_PASSWORD` (for organizer login)
+
+Optional legacy fallback fields (`EVENT_NAME`, `EVENT_DATE`, `EVENT_VENUE`, `CHECKIN_PIN`) seed a default event if DB is empty.
 
 ## 2) Run
 
@@ -28,18 +29,21 @@ Fill `.env`:
 
 Open:
 
-- Registration: `http://localhost:8000/`
-- Check-in: `http://localhost:8000/checkin`
+- Admin login: `http://localhost:8000/admin/login`
+- Events admin: `http://localhost:8000/admin/events`
+- Event registration: `http://localhost:8000/e/<event-slug>`
+- Event check-in: `http://localhost:8000/e/<event-slug>/checkin`
 - Health: `http://localhost:8000/health`
 
 ## 3) Core flow
 
-1. Attendee submits registration form.
-2. Server stores attendee, generates signed QR image in `qrcodes/`.
-3. Email ticket is sent automatically:
+1. Organizer signs in and creates an event (`slug`, name, date, venue, check-in PIN).
+2. Attendee submits registration form at `/e/<slug>`.
+3. Server stores attendee under that event, generates signed QR image in `qrcodes/`.
+4. Email ticket is sent automatically:
    - `EMAIL_MODE=console`: writes `.eml` + `.html` to `outbox/`
    - `EMAIL_MODE=smtp`: sends through SMTP
-4. Staff scans QR on `/checkin`; API returns `ok`, `already`, or `invalid`.
+5. Staff scans QR on `/e/<slug>/checkin`; API returns `ok`, `already`, or `invalid`.
 
 ## 4) Deploy basics
 
@@ -57,6 +61,6 @@ uvicorn app.main:app --host 0.0.0.0 --port 8000
 ## 5) Event-day checklist
 
 - Verify check-in devices and camera permissions.
-- Confirm `/checkin` PIN with staff.
+- Confirm each event's `/e/<slug>/checkin` PIN with staff.
 - Keep backup attendee export/printout ready.
 - Back up `halika.db` before and after the event.

@@ -35,3 +35,25 @@
 - **Reason:** Satisfies deploy/start requirement with a portable default.
 - **Alternatives rejected:**
   - Only documenting a start command: less reproducible than containerized startup.
+
+## 2026-12-02 — Multi-event architecture upgrade
+
+- **Decision:** Move event identity and event details to DB (`events` table) and route by path (`/e/{slug}`).
+- **Reason:** Required for one-app multi-event operation (Luma-style behavior).
+- **Alternatives rejected:**
+  - One deployment per event using only `.env`: simpler but not centralized.
+
+## 2026-12-02 — Organizer auth model
+
+- **Decision:** Implement email/password organizer auth with signed HttpOnly cookie session.
+- **Reason:** Matches requested option and avoids third-party auth dependency.
+- **Alternatives rejected:**
+  - Magic link login: depends heavily on mail delivery for sign-in.
+  - OAuth-only: adds external provider setup overhead.
+
+## 2026-12-02 — Event-scoped QR payload
+
+- **Decision:** Change QR payload format to `HALIKA:<event_id>:<attendee_id>.<sig>`.
+- **Reason:** Prevents cross-event ticket reuse and enables strict event validation.
+- **Alternatives rejected:**
+  - Keep attendee-only payload: cannot safely separate events at check-in.

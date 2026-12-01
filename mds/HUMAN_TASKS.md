@@ -9,6 +9,7 @@ Legend: **Blocks** = what cannot be fully verified until this is done.
 - [ ] **H0.1 Decide event details.** Event name, date, venue. Put them in `.env` (`EVENT_NAME`, `EVENT_DATE`, `EVENT_VENUE`). *Blocks: Step 1 footer, Step 3 email text.*
 - [ ] **H0.2 Install Python 3.11+ and Git** on your machine. Check with `python --version` and `git --version`.
 - [ ] **H0.3 Create `.env`.** Copy `.env.example` to `.env`. Generate `SECRET_KEY` with `python -c "import secrets; print(secrets.token_urlsafe(48))"`. Choose a `CHECKIN_PIN` (6+ digits). *Blocks: Step 2.*
+- [ ] **H0.4 Set admin login credentials.** In `.env`, set `ADMIN_EMAIL` and `ADMIN_PASSWORD` for organizer access (`/admin/login`). *Blocks: multi-event admin setup.*
 
 ## Step 3 — Email (MVP route)
 

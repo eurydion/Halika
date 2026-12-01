@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 from app.config import get_settings
 from app.main import app
 from app.qr import make_payload
+import sqlite3
 
 
 @pytest.fixture()
@@ -26,10 +27,10 @@ def client(tmp_path, monkeypatch):
     get_settings.cache_clear()
 
     with TestClient(app) as test_client:
-        yield test_client
+        yield test_client, db_path
 
 
-def _register_and_payload(client: TestClient, email: str):
+def _register_and_payload(client: TestClient, db_path, email: str):
     response = client.post(
         "/api/register",
         json={
@@ -41,13 +42,19 @@ def _register_and_payload(client: TestClient, email: str):
     )
     assert response.status_code == 200
     attendee_id = response.json()["id"]
-    return attendee_id, make_payload(attendee_id)
+    conn = sqlite3.connect(db_path)
+    try:
+        event_id = conn.execute("SELECT event_id FROM attendees WHERE id = ?", (attendee_id,)).fetchone()[0]
+    finally:
+        conn.close()
+    return attendee_id, make_payload(event_id, attendee_id), event_id
 
 
 def test_checkin_ok_then_already(client):
-    attendee_id, payload = _register_and_payload(client, "checkin-ok@example.com")
+    test_client, db_path = client
+    attendee_id, payload, _ = _register_and_payload(test_client, db_path, "checkin-ok@example.com")
 
-    first = client.post(
+    first = test_client.post(
         "/api/checkin",
         headers={"X-Halika-Pin": "123456"},
         json={"payload": payload, "device": "Door 1"},
@@ -58,7 +65,7 @@ def test_checkin_ok_then_already(client):
     assert first_body["name"] == "Checkin Person"
     first_time = first_body["checked_in_at"]
 
-    second = client.post(
+    second = test_client.post(
         "/api/checkin",
         headers={"X-Halika-Pin": "123456"},
         json={"payload": payload, "device": "Door 2"},
@@ -70,10 +77,11 @@ def test_checkin_ok_then_already(client):
 
 
 def test_checkin_forged_payload_invalid(client):
-    _, payload = _register_and_payload(client, "checkin-forge@example.com")
+    test_client, db_path = client
+    _, payload, _ = _register_and_payload(test_client, db_path, "checkin-forge@example.com")
     bad = payload[:-1] + ("0" if payload[-1] != "0" else "1")
 
-    response = client.post(
+    response = test_client.post(
         "/api/checkin",
         headers={"X-Halika-Pin": "123456"},
         json={"payload": bad},
@@ -83,10 +91,17 @@ def test_checkin_forged_payload_invalid(client):
 
 
 def test_checkin_unknown_id_invalid(client):
+    test_client, db_path = client
+    _ = db_path
+    conn = sqlite3.connect(db_path)
+    try:
+        event_id = conn.execute("SELECT id FROM events LIMIT 1").fetchone()[0]
+    finally:
+        conn.close()
     unknown_id = uuid4().hex
-    payload = make_payload(unknown_id)
+    payload = make_payload(event_id, unknown_id)
 
-    response = client.post(
+    response = test_client.post(
         "/api/checkin",
         headers={"X-Halika-Pin": "123456"},
         json={"payload": payload},
@@ -96,8 +111,9 @@ def test_checkin_unknown_id_invalid(client):
 
 
 def test_checkin_wrong_pin_rejected(client):
-    _, payload = _register_and_payload(client, "checkin-wrongpin@example.com")
-    response = client.post(
+    test_client, db_path = client
+    _, payload, _ = _register_and_payload(test_client, db_path, "checkin-wrongpin@example.com")
+    response = test_client.post(
         "/api/checkin",
         headers={"X-Halika-Pin": "000000"},
         json={"payload": payload},
@@ -106,7 +122,8 @@ def test_checkin_wrong_pin_rejected(client):
 
 
 def test_checkin_concurrent_double_scan(client):
-    _, payload = _register_and_payload(client, "checkin-race@example.com")
+    test_client, db_path = client
+    _, payload, _ = _register_and_payload(test_client, db_path, "checkin-race@example.com")
 
     def scan_once():
         with TestClient(app) as c:

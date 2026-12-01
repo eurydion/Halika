@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Halika — Admin Login</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Inter:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/static/css/halika.css" />
+  </head>
+  <body>
+    <main class="page">
+      <header class="header"><h1 class="wordmark">Halika</h1></header>
+      <section class="card">
+        <form id="admin-login-form" class="stack-24">
+          <div>
+            <label for="email">Email</label>
+            <input id="email" type="email" autocomplete="email" required />
+          </div>
+          <div>
+            <label for="password">Password</label>
+            <input id="password" type="password" autocomplete="current-password" required />
+          </div>
+          <p id="login-error" class="error-text" hidden aria-live="polite"></p>
+          <button class="btn btn-primary" type="submit">Sign in</button>
+        </form>
+      </section>
+    </main>
+    <script src="/static/js/admin-login.js"></script>
+  </body>
+</html>

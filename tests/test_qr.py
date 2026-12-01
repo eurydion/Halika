@@ -32,29 +32,33 @@ def client(tmp_path, monkeypatch):
 
 
 def test_signature_round_trip():
+    event_id = "b" * 32
     attendee_id = "a" * 32
-    payload = make_payload(attendee_id)
-    assert payload == f"HALIKA:{attendee_id}.{sign(attendee_id)}"
-    assert parse_payload(payload) == attendee_id
+    payload = make_payload(event_id, attendee_id)
+    assert payload == f"HALIKA:{event_id}:{attendee_id}.{sign(event_id, attendee_id)}"
+    assert parse_payload(payload) == (event_id, attendee_id)
 
 
 def test_tampered_id_fails():
+    event_id = "b" * 32
     attendee_id = "a" * 32
-    payload = make_payload(attendee_id)
+    payload = make_payload(event_id, attendee_id)
     tampered = payload.replace("a" * 32, "b" + ("a" * 31))
     assert parse_payload(tampered) is None
 
 
 def test_tampered_sig_fails():
+    event_id = "b" * 32
     attendee_id = "a" * 32
-    payload = make_payload(attendee_id)
+    payload = make_payload(event_id, attendee_id)
     tampered = payload[:-1] + ("0" if payload[-1] != "0" else "1")
     assert parse_payload(tampered) is None
 
 
 def test_wrong_prefix_fails():
+    event_id = "b" * 32
     attendee_id = "a" * 32
-    payload = make_payload(attendee_id).replace("HALIKA:", "OTHER:")
+    payload = make_payload(event_id, attendee_id).replace("HALIKA:", "OTHER:")
     assert parse_payload(payload) is None
 
 

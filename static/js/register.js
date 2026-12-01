@@ -2,6 +2,10 @@
   const form = document.getElementById("register-form");
   if (!form) return;
 
+  const page = document.querySelector("main.page");
+  const registerEndpoint = page?.dataset?.registerEndpoint || "/api/register";
+  const successUrl = page?.dataset?.successUrl || "/success";
+
   const submitBtn = document.getElementById("submit-btn");
   const fields = ["full_name", "email", "organization", "contact_number"];
   const phoneRe = /^[0-9+\-\s()]{7,20}$/;
@@ -79,7 +83,7 @@
 
     setSubmitting(true);
     try {
-      const response = await fetch("/api/register", {
+      const response = await fetch(registerEndpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
@@ -88,7 +92,7 @@
       const result = await response.json().catch(() => ({}));
 
       if (response.ok) {
-        window.location.assign("/success");
+        window.location.assign(successUrl);
         return;
       }
 

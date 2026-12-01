@@ -57,6 +57,10 @@ small,
   padding: 24px 16px;
 }
 
+.page-wide {
+  max-width: 720px;
+}
+
 .header {
   margin-bottom: 24px;
 }

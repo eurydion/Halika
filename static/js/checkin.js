@@ -10,6 +10,8 @@
   const deviceLabelInput = document.getElementById("device-label");
   const resultCard = document.getElementById("result");
   const cameraToggle = document.getElementById("camera-toggle");
+  const page = document.querySelector("main.page");
+  const checkinEndpoint = page?.dataset?.checkinEndpoint || "/api/checkin";
 
   let html5Qr = null;
   let cameraRunning = false;
@@ -70,7 +72,7 @@
     const device = (deviceLabelInput.value || "").trim();
 
     try {
-      const response = await fetch("/api/checkin", {
+      const response = await fetch(checkinEndpoint, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

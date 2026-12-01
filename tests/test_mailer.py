@@ -35,6 +35,9 @@ def test_console_mode_writes_cid_email(monkeypatch):
         "organization": "Halika Org",
         "contact_number": "+63 900 000 0000",
         "qr_path": qr_rel,
+        "event_name": "Halika Event",
+        "event_date": "2099-01-01",
+        "event_venue": "Hall A",
     }
 
     eml_path = Path(send_ticket(attendee))
@@ -66,6 +69,9 @@ def test_html_escapes_name(monkeypatch):
         "organization": "Halika Org",
         "contact_number": "+63 900 000 0001",
         "qr_path": qr_rel,
+        "event_name": "Halika Event",
+        "event_date": "2099-01-01",
+        "event_venue": "Hall A",
     }
 
     eml_path = Path(send_ticket(attendee))

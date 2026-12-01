@@ -95,4 +95,4 @@ def test_register_duplicate_email_returns_409(client):
 
     second = test_client.post("/api/register", json=payload)
     assert second.status_code == 409
-    assert second.json()["message"] == "This email is already registered."
+    assert second.json()["message"] == "This email is already registered for this event."
