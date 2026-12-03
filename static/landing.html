@@ -7,12 +7,16 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="/static/css/halika.css?v=20261203a" />
+    <link rel="stylesheet" href="/static/css/halika.css?v=20261203b" />
   </head>
   <body>
     <header class="topbar">
       <div class="container topbar-inner">
         <div class="wordmark">Halika</div>
+        <nav class="topbar-links" aria-label="Primary">
+          <a href="{{DISCOVER_URL}}">Discover</a>
+          <a href="/create">Create</a>
+        </nav>
         <div class="topbar-actions">
           <a id="signin-link" class="btn btn-secondary" href="{{SIGNIN_URL}}">Sign in</a>
           <a id="cta-nav" class="btn btn-primary" href="{{PRIMARY_CTA}}">Create your first event</a>
@@ -21,12 +25,21 @@
     </header>
 
     <main class="container">
-      <section class="hero">
-        <h1>Host beautiful events in minutes.</h1>
+      <section class="hero hero-glow stack-24">
+        <h1>Bring your community together, beautifully.</h1>
         <p class="subheadline">
-          A clean, focused event workflow for creating, publishing, and managing registrations without the clutter.
+          Discover live events and launch your own in minutes. Halika keeps registration, check-in, and hosting in one calm, colorful flow.
         </p>
-        <a id="cta-hero" class="btn btn-primary" href="{{PRIMARY_CTA}}">Create your first event</a>
+        <div class="actions-row" style="justify-content: center">
+          <a id="cta-hero" class="btn btn-primary" href="{{PRIMARY_CTA}}">Create your event</a>
+          <a class="btn btn-secondary" href="{{DISCOVER_URL}}">Explore events</a>
+        </div>
+        <div class="hero-band">
+          <span class="hero-chip">Night markets</span>
+          <span class="hero-chip">Workshops</span>
+          <span class="hero-chip">Tech meetups</span>
+          <span class="hero-chip">Creator sessions</span>
+        </div>
       </section>
 
       <section class="landing-section stack-16">
@@ -48,23 +61,20 @@
       </section>
 
       <section class="landing-section stack-16">
-        <h2>Example events</h2>
-        <div class="card-grid">
-          <article class="example-card stack-12">
-            <span class="pill">In person</span>
-            <h3>Design Systems Meetup</h3>
-            <p class="muted">Thu, 7:00 PM · Makati</p>
-          </article>
-          <article class="example-card stack-12">
-            <span class="pill">Online</span>
-            <h3>Startup Growth Workshop</h3>
-            <p class="muted">Sat, 10:00 AM · Zoom</p>
-          </article>
-          <article class="example-card stack-12">
-            <span class="pill">In person</span>
-            <h3>Community Hack Night</h3>
-            <p class="muted">Fri, 6:30 PM · BGC</p>
-          </article>
+        <div class="section-head">
+          <h2>Discover live events</h2>
+          <a href="{{DISCOVER_URL}}">View all</a>
+        </div>
+        <div id="discover-skeleton" class="events-grid">
+          <div class="skeleton" style="height: 280px"></div>
+          <div class="skeleton" style="height: 280px"></div>
+          <div class="skeleton" style="height: 280px"></div>
+        </div>
+        <div id="discover-grid" class="events-grid hidden"></div>
+        <div id="discover-empty" class="empty-state hidden stack-16">
+          <h3>No published events yet</h3>
+          <p class="muted">Be the first to publish an event.</p>
+          <div><a class="btn btn-primary" href="/create">Create event</a></div>
         </div>
       </section>
 
@@ -83,6 +93,6 @@
       Halika · Lightweight event operations
     </footer>
 
-    <script src="/static/js/landing.js?v=20261203a"></script>
+    <script src="/static/js/landing.js?v=20261203b"></script>
   </body>
 </html>

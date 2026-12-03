@@ -28,7 +28,7 @@
   }
 
   function coverHtml(url) {
-    if (!url) return `<div class="event-cover"></div>`;
+    if (!url) return `<div class="event-cover no-image"></div>`;
     return `<img class="event-cover" src="${escapeHtml(url)}" alt="Event cover" />`;
   }
 

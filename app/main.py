@@ -519,6 +519,7 @@ def landing_page(request: Request):
             "landing.html",
             {
                 "PRIMARY_CTA": "/events/new",
+                "DISCOVER_URL": "/discover",
                 "SIGNIN_URL": "/login",
                 "DASHBOARD_URL": "/events/mine",
                 "AUTHENTICATED": "1" if email else "0",
@@ -535,6 +536,23 @@ def page_404():
 @app.get("/login")
 def login_page(next: str = "/events/new"):
     return HTMLResponse(render_template("login.html", {"NEXT_URL": _safe_next(next)}))
+
+
+@app.get("/discover")
+def discover_page(request: Request):
+    email = _get_authenticated_email(request)
+    return HTMLResponse(
+        render_template(
+            "discover.html",
+            {
+                "DISCOVER_URL": "/discover",
+                "PRIMARY_CTA": "/events/new",
+                "SIGNIN_URL": "/login",
+                "DASHBOARD_URL": "/events/mine",
+                "AUTHENTICATED": "1" if email else "0",
+            },
+        )
+    )
 
 
 @app.post("/api/auth/signup")
@@ -615,6 +633,14 @@ def create_event_page(request: Request):
     return HTMLResponse(render_template("create-event.html", {}))
 
 
+@app.get("/create")
+def create_event_alias_page(request: Request):
+    auth = _require_auth_page(request)
+    if isinstance(auth, RedirectResponse):
+        return auth
+    return HTMLResponse(render_template("create-event.html", {}))
+
+
 @app.get("/events/{tab}")
 def events_tab_page(tab: str, request: Request):
     auth = _require_auth_page(request)
@@ -681,6 +707,62 @@ def list_events(request: Request, tab: str = "mine"):
         conn.close()
 
     return JSONResponse(content={"tab": tab, "events": [_serialize_event(row) for row in rows]})
+
+
+@app.get("/api/discover")
+def discover_events(limit: int = 12):
+    max_limit = max(1, min(int(limit or 12), 30))
+    now = datetime.now(timezone.utc).isoformat()
+
+    conn = get_connection()
+    try:
+        rows = conn.execute(
+            """
+            SELECT
+              e.id, e.slug, e.name, e.event_date, e.venue, e.checkin_pin, e.is_published,
+              e.created_at, e.starts_at, e.location_type, e.location_text, e.description,
+              e.cover_image_url, e.capacity, e.status, e.created_by, e.updated_at,
+              COUNT(a.id) AS attendee_count,
+              SUM(CASE WHEN a.checked_in_at IS NOT NULL THEN 1 ELSE 0 END) AS checked_in_count
+            FROM events e
+            LEFT JOIN attendees a ON a.event_id = e.id
+            WHERE e.status = 'published'
+              AND COALESCE(e.starts_at, e.event_date) >= ?
+            GROUP BY
+              e.id, e.slug, e.name, e.event_date, e.venue, e.checkin_pin, e.is_published,
+              e.created_at, e.starts_at, e.location_type, e.location_text, e.description,
+              e.cover_image_url, e.capacity, e.status, e.created_by, e.updated_at
+            ORDER BY COALESCE(e.starts_at, e.event_date) ASC
+            LIMIT ?
+            """,
+            (now, max_limit),
+        ).fetchall()
+
+        if not rows:
+            rows = conn.execute(
+                """
+                SELECT
+                  e.id, e.slug, e.name, e.event_date, e.venue, e.checkin_pin, e.is_published,
+                  e.created_at, e.starts_at, e.location_type, e.location_text, e.description,
+                  e.cover_image_url, e.capacity, e.status, e.created_by, e.updated_at,
+                  COUNT(a.id) AS attendee_count,
+                  SUM(CASE WHEN a.checked_in_at IS NOT NULL THEN 1 ELSE 0 END) AS checked_in_count
+                FROM events e
+                LEFT JOIN attendees a ON a.event_id = e.id
+                WHERE e.status = 'published'
+                GROUP BY
+                  e.id, e.slug, e.name, e.event_date, e.venue, e.checkin_pin, e.is_published,
+                  e.created_at, e.starts_at, e.location_type, e.location_text, e.description,
+                  e.cover_image_url, e.capacity, e.status, e.created_by, e.updated_at
+                ORDER BY COALESCE(e.starts_at, e.event_date) DESC
+                LIMIT ?
+                """,
+                (max_limit,),
+            ).fetchall()
+    finally:
+        conn.close()
+
+    return JSONResponse(content={"events": [_serialize_event(row) for row in rows]})
 
 
 def _create_event_from_payload(body: dict[str, object], creator_email: str) -> JSONResponse:
