@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Halika — Page not found</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/static/css/halika.css" />
+  </head>
+  <body>
+    <main class="page page-compact">
+      <section class="card stack-16" aria-live="polite">
+        <div class="pill">404</div>
+        <h1 style="font-size: 2rem">Page not found</h1>
+        <p class="muted">
+          We couldn't find <code>{{REQUEST_PATH}}</code>. The page may have moved or the link may be incorrect.
+        </p>
+        <div class="actions-row">
+          <a class="btn btn-primary" href="/">Go home</a>
+          <button class="btn btn-secondary" type="button" onclick="window.history.back()">Go back</button>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

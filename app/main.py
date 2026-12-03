@@ -15,6 +15,7 @@ from fastapi import BackgroundTasks, FastAPI, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import ValidationError
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.auth import create_session_token, hash_password, verify_password, verify_session_token
 from app.config import get_settings
@@ -54,6 +55,13 @@ def render_template(filename: str, context: dict[str, str]) -> str:
     for key, value in context.items():
         content = content.replace(f"{{{{{key}}}}}", html.escape(str(value)))
     return content
+
+
+def _not_found_page(path: str = "") -> HTMLResponse:
+    return HTMLResponse(
+        render_template("404.html", {"REQUEST_PATH": path or "unknown"}),
+        status_code=404,
+    )
 
 
 def _safe_next(next_url: str | None) -> str:
@@ -486,6 +494,17 @@ def _set_auth_cookie(response: JSONResponse, email: str) -> None:
     )
 
 
+@app.exception_handler(StarletteHTTPException)
+async def http_exception_handler(request: Request, exc: StarletteHTTPException):
+    if exc.status_code != 404:
+        return JSONResponse(status_code=exc.status_code, content={"message": exc.detail or "Request failed."})
+
+    if request.url.path.startswith("/api"):
+        return JSONResponse(status_code=404, content={"message": "Not found."})
+
+    return _not_found_page(request.url.path)
+
+
 @app.get("/api/auth/me")
 def auth_me(request: Request):
     email = _get_authenticated_email(request)
@@ -506,6 +525,11 @@ def landing_page(request: Request):
             },
         )
     )
+
+
+@app.get("/404")
+def page_404():
+    return _not_found_page("/404")
 
 
 @app.get("/login")
@@ -797,7 +821,7 @@ async def create_event(request: Request):
 def event_register_page(slug: str):
     event = _get_event_by_slug(slug)
     if not event or event["status"] != "published":
-        return JSONResponse(status_code=404, content={"message": "Event not found."})
+        return _not_found_page(f"/e/{slug}")
     return HTMLResponse(render_template("index.html", _event_context(event)))
 
 
@@ -805,7 +829,7 @@ def event_register_page(slug: str):
 def event_success_page(slug: str):
     event = _get_event_by_slug(slug)
     if not event:
-        return JSONResponse(status_code=404, content={"message": "Event not found."})
+        return _not_found_page(f"/e/{slug}/success")
     return HTMLResponse(render_template("success.html", _event_context(event)))
 
 
@@ -813,7 +837,7 @@ def event_success_page(slug: str):
 def event_checkin_page(slug: str):
     event = _get_event_by_slug(slug)
     if not event:
-        return JSONResponse(status_code=404, content={"message": "Event not found."})
+        return _not_found_page(f"/e/{slug}/checkin")
     return HTMLResponse(render_template("checkin.html", _event_context(event)))
 
 
