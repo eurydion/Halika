@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Halika — Events</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/static/css/halika.css" />
+  </head>
+  <body>
+    <main class="page app-shell" data-active-tab="{{ACTIVE_TAB}}">
+      <header class="app-header">
+        <div>
+          <div class="wordmark">Halika</div>
+          <p class="muted">Your events</p>
+        </div>
+        <div class="topbar-actions">
+          <a class="btn btn-secondary" href="/events/new">Create event</a>
+          <button id="logout-btn" class="btn btn-ghost" type="button">Sign out</button>
+        </div>
+      </header>
+
+      <nav class="tabs" aria-label="Event categories">
+        <a class="tab-link" data-tab="upcoming" href="/events/upcoming">Upcoming</a>
+        <a class="tab-link" data-tab="past" href="/events/past">Past</a>
+        <a class="tab-link" data-tab="drafts" href="/events/drafts">Drafts</a>
+        <a class="tab-link" data-tab="mine" href="/events/mine">My events</a>
+      </nav>
+
+      <section id="events-region" class="stack-16" aria-live="polite">
+        <div id="events-skeleton" class="events-grid">
+          <div class="skeleton" style="height: 280px"></div>
+          <div class="skeleton" style="height: 280px"></div>
+          <div class="skeleton" style="height: 280px"></div>
+        </div>
+        <div id="events-grid" class="events-grid hidden"></div>
+        <div id="events-empty" class="empty-state hidden stack-16">
+          <h3>No events yet</h3>
+          <p class="muted">Create your first event to get started.</p>
+          <div><a class="btn btn-primary" href="/events/new">Create event</a></div>
+        </div>
+        <div id="events-error" class="card hidden stack-12">
+          <h3>Could not load events</h3>
+          <p class="muted">Please refresh and try again.</p>
+        </div>
+      </section>
+    </main>
+
+    <div id="toast-wrap" class="toast-wrap" aria-live="polite" aria-atomic="true"></div>
+    <script src="/static/js/events-tabs.js"></script>
+  </body>
+</html>

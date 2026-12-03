@@ -57,3 +57,31 @@
 - **Reason:** Prevents cross-event ticket reuse and enables strict event validation.
 - **Alternatives rejected:**
   - Keep attendee-only payload: cannot safely separate events at check-in.
+
+## 2026-12-03 — Luma-style UX refresh
+
+- **Decision:** Shift UI from strict monochrome MVP styling to a clean, minimal, rounded, soft-card interface inspired by Luma.
+- **Reason:** Explicit user request to prioritize modern UX polish and focused flows.
+- **Alternatives rejected:**
+  - Keep old black/white MVP style: does not satisfy current UX goal.
+
+## 2026-12-03 — Auth flow assumptions
+
+- **Decision:** Implement email/password login + sign-up now, with optional Google sign-in shown as disabled "coming soon" control.
+- **Reason:** Meets "email plus optional Google sign-in" while avoiding external OAuth setup blockers.
+- **Alternatives rejected:**
+  - Blocking release on OAuth integration: adds external config requirements immediately.
+
+## 2026-12-03 — Cover image handling
+
+- **Decision:** Use cover image URL input (no file upload pipeline).
+- **Reason:** Keeps implementation lightweight while enabling visual event cards and preview.
+- **Alternatives rejected:**
+  - Direct file uploads/storage service: heavier backend/storage scope.
+
+## 2026-12-03 — Per-event check-in PIN in create flow
+
+- **Decision:** Keep per-event PIN requirement; auto-generate a 6-digit PIN if not provided by create payload.
+- **Reason:** Preserves secure check-in behavior without increasing form complexity.
+- **Alternatives rejected:**
+  - Removing PIN from event model: weakens check-in protection.

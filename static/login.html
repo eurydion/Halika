@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Halika — Sign in</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/static/css/halika.css" />
+  </head>
+  <body>
+    <main class="page page-compact">
+      <div class="stack-24">
+        <div class="app-header">
+          <div class="wordmark">Halika</div>
+          <a class="btn btn-secondary" href="/">Back</a>
+        </div>
+
+        <section class="card stack-16" data-next-url="{{NEXT_URL}}">
+          <div class="stack-12">
+            <h2 id="auth-title">Sign in</h2>
+            <p class="muted">Continue to create and manage events.</p>
+          </div>
+
+          <button type="button" class="btn btn-secondary btn-block" disabled>
+            Continue with Google (coming soon)
+          </button>
+
+          <form id="auth-form" class="stack-16" novalidate>
+            <div>
+              <label for="email">Email</label>
+              <input id="email" type="email" autocomplete="email" required />
+              <p id="error-email" class="error-text" hidden aria-live="polite"></p>
+            </div>
+
+            <div>
+              <label for="password">Password</label>
+              <input id="password" type="password" autocomplete="current-password" required />
+              <p id="error-password" class="error-text" hidden aria-live="polite"></p>
+              <p class="helper-text" id="password-hint" hidden>Use at least 8 characters.</p>
+            </div>
+
+            <p id="auth-error" class="error-text" hidden aria-live="polite"></p>
+
+            <button id="auth-submit" class="btn btn-primary btn-block" type="submit">Sign in</button>
+          </form>
+
+          <button id="auth-toggle" type="button" class="btn btn-ghost btn-block">
+            New here? Create an account
+          </button>
+        </section>
+      </div>
+    </main>
+
+    <div id="toast-wrap" class="toast-wrap" aria-live="polite" aria-atomic="true"></div>
+    <script src="/static/js/auth.js"></script>
+  </body>
+</html>

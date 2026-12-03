@@ -34,10 +34,34 @@ def init_db() -> None:
                 venue TEXT NOT NULL,
                 checkin_pin TEXT NOT NULL,
                 is_published INTEGER NOT NULL DEFAULT 1,
-                created_at TEXT NOT NULL
+                created_at TEXT NOT NULL,
+                starts_at TEXT,
+                location_type TEXT NOT NULL DEFAULT 'in_person',
+                location_text TEXT NOT NULL DEFAULT '',
+                description TEXT NOT NULL DEFAULT '',
+                cover_image_url TEXT NOT NULL DEFAULT '',
+                capacity INTEGER,
+                status TEXT NOT NULL DEFAULT 'published',
+                created_by TEXT,
+                updated_at TEXT
             )
             """
         )
+
+        _ensure_column(conn, "events", "starts_at", "TEXT")
+        _ensure_column(
+            conn,
+            "events",
+            "location_type",
+            "TEXT NOT NULL DEFAULT 'in_person'",
+        )
+        _ensure_column(conn, "events", "location_text", "TEXT NOT NULL DEFAULT ''")
+        _ensure_column(conn, "events", "description", "TEXT NOT NULL DEFAULT ''")
+        _ensure_column(conn, "events", "cover_image_url", "TEXT NOT NULL DEFAULT ''")
+        _ensure_column(conn, "events", "capacity", "INTEGER")
+        _ensure_column(conn, "events", "status", "TEXT NOT NULL DEFAULT 'published'")
+        _ensure_column(conn, "events", "created_by", "TEXT")
+        _ensure_column(conn, "events", "updated_at", "TEXT")
 
         conn.execute(
             """
@@ -84,6 +108,13 @@ def init_db() -> None:
             """
         )
 
+        conn.execute(
+            """
+            CREATE INDEX IF NOT EXISTS idx_events_status_starts_at
+            ON events(status, starts_at)
+            """
+        )
+
         _ensure_default_event(conn)
 
         conn.commit()
@@ -94,6 +125,13 @@ def init_db() -> None:
 def _column_names(conn: sqlite3.Connection, table: str) -> set[str]:
     rows = conn.execute(f"PRAGMA table_info({table})").fetchall()
     return {str(row[1]) for row in rows}
+
+
+def _ensure_column(conn: sqlite3.Connection, table: str, column: str, definition: str) -> None:
+    cols = _column_names(conn, table)
+    if column in cols:
+        return
+    conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
 
 
 def _migrate_attendees_if_needed(conn: sqlite3.Connection) -> None:
@@ -165,16 +203,28 @@ def _create_fallback_event(conn: sqlite3.Connection) -> str:
             venue TEXT NOT NULL,
             checkin_pin TEXT NOT NULL,
             is_published INTEGER NOT NULL DEFAULT 1,
-            created_at TEXT NOT NULL
+            created_at TEXT NOT NULL,
+            starts_at TEXT,
+            location_type TEXT NOT NULL DEFAULT 'in_person',
+            location_text TEXT NOT NULL DEFAULT '',
+            description TEXT NOT NULL DEFAULT '',
+            cover_image_url TEXT NOT NULL DEFAULT '',
+            capacity INTEGER,
+            status TEXT NOT NULL DEFAULT 'published',
+            created_by TEXT,
+            updated_at TEXT
         )
         """
     )
     conn.execute(
         """
-        INSERT INTO events (id, slug, name, event_date, venue, checkin_pin, is_published, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, 1, ?)
+        INSERT INTO events (
+            id, slug, name, event_date, venue, checkin_pin, is_published, created_at,
+            starts_at, location_type, location_text, description, cover_image_url, capacity, status, created_by, updated_at
+        )
+        VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?, 'in_person', ?, '', '', NULL, 'published', NULL, ?)
         """,
-        (event_id, "default", name, date, venue, pin, now),
+        (event_id, "default", name, date, venue, pin, now, date, venue, now),
     )
     return event_id
 
@@ -188,8 +238,11 @@ def _ensure_default_event(conn: sqlite3.Connection) -> None:
     now = datetime.now(timezone.utc).isoformat()
     conn.execute(
         """
-        INSERT INTO events (id, slug, name, event_date, venue, checkin_pin, is_published, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, 1, ?)
+        INSERT INTO events (
+            id, slug, name, event_date, venue, checkin_pin, is_published, created_at,
+            starts_at, location_type, location_text, description, cover_image_url, capacity, status, created_by, updated_at
+        )
+        VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?, 'in_person', ?, '', '', NULL, 'published', NULL, ?)
         """,
         (
             uuid4().hex,
@@ -198,6 +251,9 @@ def _ensure_default_event(conn: sqlite3.Connection) -> None:
             settings.legacy_event_date or "TBD",
             settings.legacy_event_venue or "TBD",
             settings.legacy_checkin_pin or "000000",
+            now,
+            settings.legacy_event_date or "TBD",
+            settings.legacy_event_venue or "TBD",
             now,
         ),
     )

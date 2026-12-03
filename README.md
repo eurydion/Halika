@@ -1,6 +1,6 @@
 # Halika
 
-Halika is a lightweight multi-event registration + QR ticket + check-in web app (FastAPI + SQLite + vanilla HTML/CSS/JS).
+Halika is a lightweight multi-event registration + QR ticket + check-in web app (FastAPI + SQLite + vanilla HTML/CSS/JS) with a polished organizer UX.
 
 ## 1) Local setup
 
@@ -29,21 +29,24 @@ Optional legacy fallback fields (`EVENT_NAME`, `EVENT_DATE`, `EVENT_VENUE`, `CHE
 
 Open:
 
-- Admin login: `http://localhost:8000/admin/login`
-- Events admin: `http://localhost:8000/admin/events`
+- Landing: `http://localhost:8000/`
+- Login / Sign up: `http://localhost:8000/login`
+- Organizer tabs: `http://localhost:8000/events/mine` (also `/events/upcoming`, `/events/past`, `/events/drafts`)
+- Create event: `http://localhost:8000/events/new`
 - Event registration: `http://localhost:8000/e/<event-slug>`
 - Event check-in: `http://localhost:8000/e/<event-slug>/checkin`
 - Health: `http://localhost:8000/health`
 
 ## 3) Core flow
 
-1. Organizer signs in and creates an event (`slug`, name, date, venue, check-in PIN).
-2. Attendee submits registration form at `/e/<slug>`.
-3. Server stores attendee under that event, generates signed QR image in `qrcodes/`.
-4. Email ticket is sent automatically:
+1. Organizer signs in/up and creates an event with live preview.
+2. Event can be saved as draft or published.
+3. Attendee submits registration form at `/e/<slug>`.
+4. Server stores attendee under that event, generates signed QR image in `qrcodes/`.
+5. Email ticket is sent automatically:
    - `EMAIL_MODE=console`: writes `.eml` + `.html` to `outbox/`
    - `EMAIL_MODE=smtp`: sends through SMTP
-5. Staff scans QR on `/e/<slug>/checkin`; API returns `ok`, `already`, or `invalid`.
+6. Staff scans QR on `/e/<slug>/checkin`; API returns `ok`, `already`, or `invalid`.
 
 ## 4) Deploy basics
 

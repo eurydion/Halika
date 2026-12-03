@@ -2,11 +2,13 @@ from __future__ import annotations
 
 import hmac
 import html
+import random
 import re
 import sqlite3
 import time
 from datetime import datetime, timezone
 from pathlib import Path
+from urllib.parse import quote
 from uuid import uuid4
 
 from fastapi import BackgroundTasks, FastAPI, Request
@@ -29,7 +31,7 @@ STATIC_DIR = BASE_DIR / "static"
 COOKIE_NAME = "halika_admin"
 HEX32_RE = re.compile(r"^[0-9a-f]{32}$")
 SLUG_RE = re.compile(r"^[a-z0-9](?:[a-z0-9-]{1,61}[a-z0-9])$")
-
+ALLOWED_TABS = {"upcoming", "past", "drafts", "mine"}
 
 app = FastAPI(title="Halika")
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
@@ -54,57 +56,24 @@ def render_template(filename: str, context: dict[str, str]) -> str:
     return content
 
 
-def _event_context(event: sqlite3.Row) -> dict[str, str]:
-    return {
-        "EVENT_NAME": event["name"],
-        "EVENT_DATE": event["event_date"],
-        "EVENT_VENUE": event["venue"],
-        "EVENT_SLUG": event["slug"],
-        "REGISTER_ENDPOINT": f"/api/e/{event['slug']}/register",
-        "SUCCESS_URL": f"/e/{event['slug']}/success",
-        "CHECKIN_API_ENDPOINT": f"/api/e/{event['slug']}/checkin",
-    }
+def _safe_next(next_url: str | None) -> str:
+    if not next_url:
+        return "/events/mine"
+    next_url = next_url.strip()
+    if not next_url.startswith("/") or next_url.startswith("//"):
+        return "/events/mine"
+    return next_url
 
 
-def _get_event_by_slug(slug: str) -> sqlite3.Row | None:
-    conn = get_connection()
-    try:
-        return conn.execute(
-            """
-            SELECT id, slug, name, event_date, venue, checkin_pin, is_published
-            FROM events
-            WHERE slug = ?
-            """,
-            (slug,),
-        ).fetchone()
-    finally:
-        conn.close()
-
-
-def _get_default_event() -> sqlite3.Row | None:
-    conn = get_connection()
-    try:
-        row = conn.execute(
-            """
-            SELECT id, slug, name, event_date, venue, checkin_pin, is_published
-            FROM events
-            WHERE is_published = 1
-            ORDER BY created_at ASC
-            LIMIT 1
-            """
-        ).fetchone()
-        if row:
-            return row
-        return conn.execute(
-            """
-            SELECT id, slug, name, event_date, venue, checkin_pin, is_published
-            FROM events
-            ORDER BY created_at ASC
-            LIMIT 1
-            """
-        ).fetchone()
-    finally:
-        conn.close()
+def _slugify(value: str) -> str:
+    slug = re.sub(r"[^a-z0-9]+", "-", value.strip().lower()).strip("-")
+    if len(slug) < 3:
+        slug = f"event-{uuid4().hex[:6]}"
+    if len(slug) > 63:
+        slug = slug[:63].strip("-")
+    if len(slug) < 3:
+        slug = f"event-{uuid4().hex[:6]}"
+    return slug
 
 
 def _bootstrap_admin() -> None:
@@ -137,7 +106,7 @@ def _bootstrap_admin() -> None:
         conn.close()
 
 
-def _get_authenticated_admin_email(request: Request) -> str | None:
+def _get_authenticated_email(request: Request) -> str | None:
     token = request.cookies.get(COOKIE_NAME, "")
     if not token:
         return None
@@ -154,11 +123,115 @@ def _get_authenticated_admin_email(request: Request) -> str | None:
         conn.close()
 
 
-def _require_admin_json(request: Request) -> str | JSONResponse:
-    email = _get_authenticated_admin_email(request)
+def _require_auth_json(request: Request) -> str | JSONResponse:
+    email = _get_authenticated_email(request)
     if not email:
         return JSONResponse(status_code=401, content={"message": "Unauthorized."})
     return email
+
+
+def _redirect_to_login(path: str) -> RedirectResponse:
+    return RedirectResponse(url=f"/login?next={quote(_safe_next(path), safe='')}", status_code=307)
+
+
+def _require_auth_page(request: Request) -> str | RedirectResponse:
+    email = _get_authenticated_email(request)
+    if email:
+        return email
+    target = request.url.path
+    if request.url.query:
+        target += f"?{request.url.query}"
+    return _redirect_to_login(target)
+
+
+def _get_event_by_slug(slug: str) -> sqlite3.Row | None:
+    conn = get_connection()
+    try:
+        return conn.execute(
+            """
+            SELECT
+              id, slug, name, event_date, venue, checkin_pin, is_published, created_at,
+              starts_at, location_type, location_text, description, cover_image_url,
+              capacity, status, created_by, updated_at
+            FROM events
+            WHERE slug = ?
+            """,
+            (slug,),
+        ).fetchone()
+    finally:
+        conn.close()
+
+
+def _get_default_event() -> sqlite3.Row | None:
+    conn = get_connection()
+    try:
+        row = conn.execute(
+            """
+            SELECT
+              id, slug, name, event_date, venue, checkin_pin, is_published, created_at,
+              starts_at, location_type, location_text, description, cover_image_url,
+              capacity, status, created_by, updated_at
+            FROM events
+            WHERE status = 'published' OR is_published = 1
+            ORDER BY created_at ASC
+            LIMIT 1
+            """
+        ).fetchone()
+        if row:
+            return row
+        return conn.execute(
+            """
+            SELECT
+              id, slug, name, event_date, venue, checkin_pin, is_published, created_at,
+              starts_at, location_type, location_text, description, cover_image_url,
+              capacity, status, created_by, updated_at
+            FROM events
+            ORDER BY created_at ASC
+            LIMIT 1
+            """
+        ).fetchone()
+    finally:
+        conn.close()
+
+
+def _event_context(event: sqlite3.Row) -> dict[str, str]:
+    location = event["location_text"] or event["venue"] or "TBD"
+    display_date = event["starts_at"] or event["event_date"] or "TBD"
+    return {
+        "EVENT_NAME": event["name"],
+        "EVENT_DATE": display_date,
+        "EVENT_VENUE": location,
+        "EVENT_SLUG": event["slug"],
+        "REGISTER_ENDPOINT": f"/api/e/{event['slug']}/register",
+        "SUCCESS_URL": f"/e/{event['slug']}/success",
+        "CHECKIN_API_ENDPOINT": f"/api/e/{event['slug']}/checkin",
+    }
+
+
+def _serialize_event(row: sqlite3.Row) -> dict[str, object]:
+    starts_at = row["starts_at"] or row["event_date"]
+    status = row["status"] or ("published" if row["is_published"] else "draft")
+    return {
+        "id": row["id"],
+        "slug": row["slug"],
+        "name": row["name"],
+        "starts_at": starts_at,
+        "event_date": row["event_date"],
+        "venue": row["venue"],
+        "is_published": bool(row["is_published"]),
+        "location_type": row["location_type"] or "in_person",
+        "location_text": row["location_text"] or row["venue"],
+        "description": row["description"] or "",
+        "cover_image_url": row["cover_image_url"] or "",
+        "capacity": row["capacity"],
+        "status": status,
+        "created_at": row["created_at"],
+        "updated_at": row["updated_at"],
+        "attendee_count": int(row["attendee_count"] or 0),
+        "checked_in_count": int(row["checked_in_count"] or 0),
+        "register_url": f"/e/{row['slug']}",
+        "checkin_url": f"/e/{row['slug']}/checkin",
+    }
 
 
 def _update_email_status(attendee_id: str, status: str, error: str | None = None) -> None:
@@ -187,7 +260,9 @@ def _get_attendee(attendee_id: str) -> dict[str, str] | None:
               a.qr_path,
               e.name AS event_name,
               e.event_date,
-              e.venue
+              e.starts_at,
+              e.venue,
+              e.location_text
             FROM attendees a
             JOIN events e ON e.id = a.event_id
             WHERE a.id = ?
@@ -208,8 +283,8 @@ def _get_attendee(attendee_id: str) -> dict[str, str] | None:
         "contact_number": row["contact_number"],
         "qr_path": row["qr_path"],
         "event_name": row["event_name"],
-        "event_date": row["event_date"],
-        "event_venue": row["venue"],
+        "event_date": row["starts_at"] or row["event_date"],
+        "event_venue": row["location_text"] or row["venue"],
     }
 
 
@@ -230,65 +305,6 @@ def _send_ticket_background(attendee_id: str) -> None:
             return
         except Exception as second_error:
             _update_email_status(attendee_id, "failed", str(second_error or first_error))
-
-
-@app.get("/")
-def root():
-    event = _get_default_event()
-    if not event:
-        return HTMLResponse("<h1>Halika</h1><p>No events yet.</p>", status_code=200)
-    return RedirectResponse(url=f"/e/{event['slug']}", status_code=307)
-
-
-@app.get("/e/{slug}")
-def event_register_page(slug: str):
-    event = _get_event_by_slug(slug)
-    if not event or not event["is_published"]:
-        return JSONResponse(status_code=404, content={"message": "Event not found."})
-    return HTMLResponse(render_template("index.html", _event_context(event)))
-
-
-@app.get("/e/{slug}/success")
-def event_success_page(slug: str):
-    event = _get_event_by_slug(slug)
-    if not event:
-        return JSONResponse(status_code=404, content={"message": "Event not found."})
-    return HTMLResponse(render_template("success.html", _event_context(event)))
-
-
-@app.get("/e/{slug}/checkin")
-def event_checkin_page(slug: str):
-    event = _get_event_by_slug(slug)
-    if not event:
-        return JSONResponse(status_code=404, content={"message": "Event not found."})
-    return HTMLResponse(render_template("checkin.html", _event_context(event)))
-
-
-@app.get("/success")
-def legacy_success() -> RedirectResponse:
-    event = _get_default_event()
-    if not event:
-        return RedirectResponse(url="/", status_code=307)
-    return RedirectResponse(url=f"/e/{event['slug']}/success", status_code=307)
-
-
-@app.get("/checkin")
-def legacy_checkin() -> RedirectResponse:
-    event = _get_default_event()
-    if not event:
-        return RedirectResponse(url="/", status_code=307)
-    return RedirectResponse(url=f"/e/{event['slug']}/checkin", status_code=307)
-
-
-@app.get("/qr/{attendee_id}.png")
-def get_qr(attendee_id: str):
-    if not HEX32_RE.fullmatch(attendee_id):
-        return JSONResponse(status_code=404, content={"message": "QR not found."})
-
-    qr_file = BASE_DIR / "qrcodes" / f"{attendee_id}.png"
-    if not qr_file.exists():
-        return JSONResponse(status_code=404, content={"message": "QR not found."})
-    return FileResponse(qr_file)
 
 
 async def _register_for_event(
@@ -345,10 +361,7 @@ async def _register_for_event(
         )
 
         qr_path = generate_png(event["id"], attendee_id)
-        conn.execute(
-            "UPDATE attendees SET qr_path = ? WHERE id = ?",
-            (qr_path, attendee_id),
-        )
+        conn.execute("UPDATE attendees SET qr_path = ? WHERE id = ?", (qr_path, attendee_id))
         conn.commit()
     except sqlite3.IntegrityError:
         conn.rollback()
@@ -371,24 +384,6 @@ async def _register_for_event(
 
     background_tasks.add_task(_send_ticket_background, attendee_id)
     return JSONResponse(content={"id": attendee_id, "message": "Registration successful."})
-
-
-@app.post("/api/e/{slug}/register")
-async def register_for_event(
-    slug: str, request: Request, background_tasks: BackgroundTasks
-) -> JSONResponse:
-    event = _get_event_by_slug(slug)
-    if not event or not event["is_published"]:
-        return JSONResponse(status_code=404, content={"message": "Event not found."})
-    return await _register_for_event(event, request, background_tasks)
-
-
-@app.post("/api/register")
-async def legacy_register(request: Request, background_tasks: BackgroundTasks) -> JSONResponse:
-    event = _get_default_event()
-    if not event:
-        return JSONResponse(status_code=404, content={"message": "No event available."})
-    return await _register_for_event(event, request, background_tasks)
 
 
 async def _checkin_for_event(event: sqlite3.Row, request: Request) -> JSONResponse:
@@ -479,29 +474,47 @@ async def _checkin_for_event(event: sqlite3.Row, request: Request) -> JSONRespon
         conn.close()
 
 
-@app.post("/api/e/{slug}/checkin")
-async def checkin_for_event(slug: str, request: Request) -> JSONResponse:
-    event = _get_event_by_slug(slug)
-    if not event:
-        return JSONResponse(status_code=404, content={"message": "Event not found."})
-    return await _checkin_for_event(event, request)
+def _set_auth_cookie(response: JSONResponse, email: str) -> None:
+    token = create_session_token(email)
+    response.set_cookie(
+        COOKIE_NAME,
+        token,
+        httponly=True,
+        samesite="lax",
+        secure=False,
+        max_age=12 * 60 * 60,
+    )
 
 
-@app.post("/api/checkin")
-async def legacy_checkin_api(request: Request) -> JSONResponse:
-    event = _get_default_event()
-    if not event:
-        return JSONResponse(status_code=404, content={"message": "No event available."})
-    return await _checkin_for_event(event, request)
+@app.get("/api/auth/me")
+def auth_me(request: Request):
+    email = _get_authenticated_email(request)
+    return JSONResponse(content={"authenticated": bool(email), "email": email})
 
 
-@app.get("/admin/login")
-def admin_login_page() -> HTMLResponse:
-    return HTMLResponse(render_template("admin-login.html", {}))
+@app.get("/")
+def landing_page(request: Request):
+    email = _get_authenticated_email(request)
+    return HTMLResponse(
+        render_template(
+            "landing.html",
+            {
+                "PRIMARY_CTA": "/events/new",
+                "SIGNIN_URL": "/login",
+                "DASHBOARD_URL": "/events/mine",
+                "AUTHENTICATED": "1" if email else "0",
+            },
+        )
+    )
 
 
-@app.post("/api/admin/login")
-async def admin_login(request: Request) -> JSONResponse:
+@app.get("/login")
+def login_page(next: str = "/events/new"):
+    return HTMLResponse(render_template("login.html", {"NEXT_URL": _safe_next(next)}))
+
+
+@app.post("/api/auth/signup")
+async def auth_signup(request: Request):
     try:
         body = await request.json()
     except Exception:
@@ -509,6 +522,41 @@ async def admin_login(request: Request) -> JSONResponse:
 
     email = str(body.get("email", "")).strip().lower()
     password = str(body.get("password", ""))
+    next_url = _safe_next(str(body.get("next", "/events/new")))
+
+    if not email or "@" not in email:
+        return JSONResponse(status_code=422, content={"message": "Enter a valid email address."})
+    if len(password) < 8:
+        return JSONResponse(status_code=422, content={"message": "Password must be at least 8 characters."})
+
+    conn = get_connection()
+    try:
+        conn.execute(
+            "INSERT INTO organizers (id, email, password_hash, created_at) VALUES (?, ?, ?, ?)",
+            (uuid4().hex, email, hash_password(password), datetime.now(timezone.utc).isoformat()),
+        )
+        conn.commit()
+    except sqlite3.IntegrityError:
+        return JSONResponse(status_code=409, content={"message": "An account with this email already exists."})
+    finally:
+        conn.close()
+
+    response = JSONResponse(content={"message": "ok", "next": next_url})
+    _set_auth_cookie(response, email)
+    return response
+
+
+@app.post("/api/auth/login")
+async def auth_login(request: Request):
+    try:
+        body = await request.json()
+    except Exception:
+        return JSONResponse(status_code=400, content={"message": "Invalid JSON payload."})
+
+    email = str(body.get("email", "")).strip().lower()
+    password = str(body.get("password", ""))
+    next_url = _safe_next(str(body.get("next", "/events/mine")))
+
     if not email or not password:
         return JSONResponse(status_code=422, content={"message": "Email and password are required."})
 
@@ -523,133 +571,192 @@ async def admin_login(request: Request) -> JSONResponse:
     if not row or not verify_password(password, row["password_hash"]):
         return JSONResponse(status_code=401, content={"message": "Invalid credentials."})
 
-    token = create_session_token(email)
-    response = JSONResponse(content={"message": "ok"})
-    response.set_cookie(
-        COOKIE_NAME,
-        token,
-        httponly=True,
-        samesite="lax",
-        secure=False,
-        max_age=12 * 60 * 60,
-    )
+    response = JSONResponse(content={"message": "ok", "next": next_url})
+    _set_auth_cookie(response, email)
     return response
 
 
-@app.post("/api/admin/logout")
-def admin_logout() -> JSONResponse:
+@app.post("/api/auth/logout")
+def auth_logout():
     response = JSONResponse(content={"message": "ok"})
     response.delete_cookie(COOKIE_NAME)
     return response
 
 
-@app.get("/admin/events")
-def admin_events_page(request: Request):
-    if not _get_authenticated_admin_email(request):
-        return RedirectResponse(url="/admin/login", status_code=307)
-    return HTMLResponse(render_template("admin-events.html", {}))
+@app.get("/events/new")
+def create_event_page(request: Request):
+    auth = _require_auth_page(request)
+    if isinstance(auth, RedirectResponse):
+        return auth
+    return HTMLResponse(render_template("create-event.html", {}))
 
 
-@app.get("/admin/e/{slug}/attendees")
-def admin_event_attendees_page(slug: str, request: Request):
-    if not _get_authenticated_admin_email(request):
-        return RedirectResponse(url="/admin/login", status_code=307)
-    return HTMLResponse(render_template("admin-attendees.html", {"EVENT_SLUG": slug}))
+@app.get("/events/{tab}")
+def events_tab_page(tab: str, request: Request):
+    auth = _require_auth_page(request)
+    if isinstance(auth, RedirectResponse):
+        return auth
+    tab = tab.lower()
+    if tab not in ALLOWED_TABS:
+        return RedirectResponse(url="/events/mine", status_code=307)
+    return HTMLResponse(render_template("events-tabs.html", {"ACTIVE_TAB": tab}))
 
 
-@app.get("/api/admin/events")
-def admin_list_events(request: Request):
-    auth = _require_admin_json(request)
+@app.get("/api/events")
+def list_events(request: Request, tab: str = "mine"):
+    auth = _require_auth_json(request)
     if isinstance(auth, JSONResponse):
         return auth
+
+    tab = tab.lower()
+    if tab not in ALLOWED_TABS:
+        tab = "mine"
+
+    now = datetime.now(timezone.utc).isoformat()
+    where = ["(e.created_by = ? OR e.created_by IS NULL)"]
+    params: list[object] = [auth]
+
+    if tab == "upcoming":
+        where.append("e.status = 'published'")
+        where.append("COALESCE(e.starts_at, e.event_date) >= ?")
+        params.append(now)
+        order_clause = "COALESCE(e.starts_at, e.event_date) ASC"
+    elif tab == "past":
+        where.append("e.status = 'published'")
+        where.append("COALESCE(e.starts_at, e.event_date) < ?")
+        params.append(now)
+        order_clause = "COALESCE(e.starts_at, e.event_date) DESC"
+    elif tab == "drafts":
+        where.append("e.status = 'draft'")
+        order_clause = "e.created_at DESC"
+    else:
+        order_clause = "e.created_at DESC"
 
     conn = get_connection()
     try:
         rows = conn.execute(
-            """
+            f"""
             SELECT
-              e.id,
-              e.slug,
-              e.name,
-              e.event_date,
-              e.venue,
-              e.is_published,
-              e.created_at,
+              e.id, e.slug, e.name, e.event_date, e.venue, e.checkin_pin, e.is_published,
+              e.created_at, e.starts_at, e.location_type, e.location_text, e.description,
+              e.cover_image_url, e.capacity, e.status, e.created_by, e.updated_at,
               COUNT(a.id) AS attendee_count,
               SUM(CASE WHEN a.checked_in_at IS NOT NULL THEN 1 ELSE 0 END) AS checked_in_count
             FROM events e
             LEFT JOIN attendees a ON a.event_id = e.id
-            GROUP BY e.id, e.slug, e.name, e.event_date, e.venue, e.is_published, e.created_at
-            ORDER BY e.created_at DESC
-            """
+            WHERE {' AND '.join(where)}
+            GROUP BY
+              e.id, e.slug, e.name, e.event_date, e.venue, e.checkin_pin, e.is_published,
+              e.created_at, e.starts_at, e.location_type, e.location_text, e.description,
+              e.cover_image_url, e.capacity, e.status, e.created_by, e.updated_at
+            ORDER BY {order_clause}
+            """,
+            tuple(params),
         ).fetchall()
     finally:
         conn.close()
 
-    return JSONResponse(
-        content={
-            "events": [
-                {
-                    "id": row["id"],
-                    "slug": row["slug"],
-                    "name": row["name"],
-                    "event_date": row["event_date"],
-                    "venue": row["venue"],
-                    "is_published": bool(row["is_published"]),
-                    "created_at": row["created_at"],
-                    "attendee_count": int(row["attendee_count"] or 0),
-                    "checked_in_count": int(row["checked_in_count"] or 0),
-                }
-                for row in rows
-            ]
-        }
-    )
+    return JSONResponse(content={"tab": tab, "events": [_serialize_event(row) for row in rows]})
 
 
-@app.post("/api/admin/events")
-async def admin_create_event(request: Request):
-    auth = _require_admin_json(request)
-    if isinstance(auth, JSONResponse):
-        return auth
+def _create_event_from_payload(body: dict[str, object], creator_email: str) -> JSONResponse:
+
+    name = str(body.get("name", "")).strip()
+    starts_at = str(body.get("starts_at", "")).strip()
+    location_type = str(body.get("location_type", "in_person")).strip().lower()
+    location_text = str(body.get("location_text", "")).strip()
+    description = str(body.get("description", "")).strip()
+    cover_image_url = str(body.get("cover_image_url", "")).strip()
+    status = str(body.get("status", "draft")).strip().lower()
+    provided_slug = str(body.get("slug", "")).strip().lower()
+    checkin_pin = str(body.get("checkin_pin", "")).strip()
 
     try:
-        body = await request.json()
+        capacity = int(body.get("capacity")) if body.get("capacity") not in (None, "") else None
     except Exception:
-        return JSONResponse(status_code=400, content={"message": "Invalid JSON payload."})
+        return JSONResponse(status_code=422, content={"errors": {"capacity": "Capacity must be a number."}})
 
-    slug = str(body.get("slug", "")).strip().lower()
-    name = str(body.get("name", "")).strip()
-    event_date = str(body.get("event_date", "")).strip()
-    venue = str(body.get("venue", "")).strip()
-    checkin_pin = str(body.get("checkin_pin", "")).strip()
-    is_published = bool(body.get("is_published", True))
+    errors: dict[str, str] = {}
+    if len(name) < 3:
+        errors["name"] = "Event name must be at least 3 characters."
+    if not starts_at:
+        errors["starts_at"] = "Date and time are required."
+    if location_type not in ("in_person", "online"):
+        errors["location_type"] = "Location type must be in_person or online."
+    if not location_text:
+        errors["location_text"] = "Location is required."
+    if status not in ("draft", "published"):
+        errors["status"] = "Status must be draft or published."
+    if capacity is not None and capacity < 1:
+        errors["capacity"] = "Capacity must be at least 1."
+    if cover_image_url and not (
+        cover_image_url.startswith("http://")
+        or cover_image_url.startswith("https://")
+        or cover_image_url.startswith("/")
+    ):
+        errors["cover_image_url"] = "Cover image must be an absolute URL or root-relative path."
+    if errors:
+        return JSONResponse(status_code=422, content={"errors": errors})
 
-    if not SLUG_RE.fullmatch(slug):
+    slug_base = provided_slug or _slugify(name)
+    if not SLUG_RE.fullmatch(slug_base):
         return JSONResponse(
             status_code=422,
-            content={"message": "Slug must be 3-63 chars, lowercase letters, numbers, and hyphens."},
+            content={"errors": {"slug": "Slug must be 3-63 chars, lowercase letters, numbers, and hyphens."}},
         )
-    if not name or not event_date or not venue:
-        return JSONResponse(status_code=422, content={"message": "Name, date, and venue are required."})
+
+    if not checkin_pin:
+        checkin_pin = f"{random.randint(0, 999999):06d}"
     if len(checkin_pin) < 6:
-        return JSONResponse(status_code=422, content={"message": "Check-in PIN must be at least 6 characters."})
+        return JSONResponse(
+            status_code=422,
+            content={"errors": {"checkin_pin": "Check-in PIN must be at least 6 characters."}},
+        )
 
     conn = get_connection()
     try:
+        slug = slug_base
+        for _ in range(20):
+            exists = conn.execute("SELECT 1 FROM events WHERE slug = ?", (slug,)).fetchone()
+            if not exists:
+                break
+            slug = f"{slug_base[:54]}-{uuid4().hex[:8]}"
+        else:
+            return JSONResponse(status_code=409, content={"message": "Could not generate unique event slug."})
+
+        now = datetime.now(timezone.utc).isoformat()
+        event_id = uuid4().hex
+        event_date = starts_at
+        venue = location_text
+        is_published = 1 if status == "published" else 0
+
         conn.execute(
             """
-            INSERT INTO events (id, slug, name, event_date, venue, checkin_pin, is_published, created_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO events (
+              id, slug, name, event_date, venue, checkin_pin, is_published, created_at,
+              starts_at, location_type, location_text, description, cover_image_url,
+              capacity, status, created_by, updated_at
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
-                uuid4().hex,
+                event_id,
                 slug,
                 name,
                 event_date,
                 venue,
                 checkin_pin,
-                1 if is_published else 0,
-                datetime.now(timezone.utc).isoformat(),
+                is_published,
+                now,
+                starts_at,
+                location_type,
+                location_text,
+                description,
+                cover_image_url,
+                capacity,
+                status,
+                creator_email,
+                now,
             ),
         )
         conn.commit()
@@ -658,12 +765,216 @@ async def admin_create_event(request: Request):
     finally:
         conn.close()
 
-    return JSONResponse(content={"message": "Event created.", "slug": slug})
+    toast = "published" if status == "published" else "saved"
+    return JSONResponse(
+        content={
+            "message": "Event published." if status == "published" else "Draft saved.",
+            "slug": slug,
+            "status": status,
+            "next": f"/events/{'upcoming' if status == 'published' else 'drafts'}?toast={toast}",
+        }
+    )
+
+
+@app.post("/api/events")
+async def create_event(request: Request):
+    auth = _require_auth_json(request)
+    if isinstance(auth, JSONResponse):
+        return auth
+
+    try:
+        body = await request.json()
+    except Exception:
+        return JSONResponse(status_code=400, content={"message": "Invalid JSON payload."})
+
+    if not isinstance(body, dict):
+        return JSONResponse(status_code=400, content={"message": "Invalid JSON payload."})
+
+    return _create_event_from_payload(body, auth)
+
+
+@app.get("/e/{slug}")
+def event_register_page(slug: str):
+    event = _get_event_by_slug(slug)
+    if not event or event["status"] != "published":
+        return JSONResponse(status_code=404, content={"message": "Event not found."})
+    return HTMLResponse(render_template("index.html", _event_context(event)))
+
+
+@app.get("/e/{slug}/success")
+def event_success_page(slug: str):
+    event = _get_event_by_slug(slug)
+    if not event:
+        return JSONResponse(status_code=404, content={"message": "Event not found."})
+    return HTMLResponse(render_template("success.html", _event_context(event)))
+
+
+@app.get("/e/{slug}/checkin")
+def event_checkin_page(slug: str):
+    event = _get_event_by_slug(slug)
+    if not event:
+        return JSONResponse(status_code=404, content={"message": "Event not found."})
+    return HTMLResponse(render_template("checkin.html", _event_context(event)))
+
+
+@app.post("/api/e/{slug}/register")
+async def register_for_event(slug: str, request: Request, background_tasks: BackgroundTasks) -> JSONResponse:
+    event = _get_event_by_slug(slug)
+    if not event or event["status"] != "published":
+        return JSONResponse(status_code=404, content={"message": "Event not found."})
+    return await _register_for_event(event, request, background_tasks)
+
+
+@app.post("/api/e/{slug}/checkin")
+async def checkin_for_event(slug: str, request: Request) -> JSONResponse:
+    event = _get_event_by_slug(slug)
+    if not event:
+        return JSONResponse(status_code=404, content={"message": "Event not found."})
+    return await _checkin_for_event(event, request)
+
+
+@app.get("/success")
+def legacy_success():
+    event = _get_default_event()
+    if not event:
+        return RedirectResponse(url="/", status_code=307)
+    return RedirectResponse(url=f"/e/{event['slug']}/success", status_code=307)
+
+
+@app.get("/checkin")
+def legacy_checkin():
+    event = _get_default_event()
+    if not event:
+        return RedirectResponse(url="/", status_code=307)
+    return RedirectResponse(url=f"/e/{event['slug']}/checkin", status_code=307)
+
+
+@app.post("/api/register")
+async def legacy_register(request: Request, background_tasks: BackgroundTasks) -> JSONResponse:
+    event = _get_default_event()
+    if not event:
+        return JSONResponse(status_code=404, content={"message": "No event available."})
+    return await _register_for_event(event, request, background_tasks)
+
+
+@app.post("/api/checkin")
+async def legacy_checkin_api(request: Request) -> JSONResponse:
+    event = _get_default_event()
+    if not event:
+        return JSONResponse(status_code=404, content={"message": "No event available."})
+    return await _checkin_for_event(event, request)
+
+
+@app.get("/qr/{attendee_id}.png")
+def get_qr(attendee_id: str):
+    if not HEX32_RE.fullmatch(attendee_id):
+        return JSONResponse(status_code=404, content={"message": "QR not found."})
+
+    qr_file = BASE_DIR / "qrcodes" / f"{attendee_id}.png"
+    if not qr_file.exists():
+        return JSONResponse(status_code=404, content={"message": "QR not found."})
+    return FileResponse(qr_file)
+
+
+# Backwards-compatible admin endpoints
+@app.get("/admin/login")
+def admin_login_redirect():
+    return RedirectResponse(url="/login", status_code=307)
+
+
+@app.post("/api/admin/login")
+async def admin_login_alias(request: Request):
+    return await auth_login(request)
+
+
+@app.post("/api/admin/logout")
+def admin_logout_alias():
+    return auth_logout()
+
+
+@app.get("/admin/events")
+def admin_events_redirect(request: Request):
+    auth = _require_auth_page(request)
+    if isinstance(auth, RedirectResponse):
+        return auth
+    return RedirectResponse(url="/events/mine", status_code=307)
+
+
+@app.get("/admin/e/{slug}/attendees")
+def admin_attendees_redirect(slug: str, request: Request):
+    auth = _require_auth_page(request)
+    if isinstance(auth, RedirectResponse):
+        return auth
+    return RedirectResponse(url=f"/events/mine?focus={slug}", status_code=307)
+
+
+@app.get("/api/admin/events")
+def admin_list_events_alias(request: Request):
+    auth = _require_auth_json(request)
+    if isinstance(auth, JSONResponse):
+        return auth
+
+    conn = get_connection()
+    try:
+        rows = conn.execute(
+            """
+            SELECT
+              e.id, e.slug, e.name, e.event_date, e.venue, e.is_published,
+              e.created_at, e.starts_at, e.location_type, e.location_text,
+              e.description, e.cover_image_url, e.capacity, e.status, e.updated_at,
+              COUNT(a.id) AS attendee_count,
+              SUM(CASE WHEN a.checked_in_at IS NOT NULL THEN 1 ELSE 0 END) AS checked_in_count
+            FROM events e
+            LEFT JOIN attendees a ON a.event_id = e.id
+            WHERE (e.created_by = ? OR e.created_by IS NULL)
+            GROUP BY
+              e.id, e.slug, e.name, e.event_date, e.venue, e.is_published,
+              e.created_at, e.starts_at, e.location_type, e.location_text,
+              e.description, e.cover_image_url, e.capacity, e.status, e.updated_at
+            ORDER BY e.created_at DESC
+            """,
+            (auth,),
+        ).fetchall()
+    finally:
+        conn.close()
+
+    return JSONResponse(content={"events": [_serialize_event(row) for row in rows]})
+
+
+@app.post("/api/admin/events")
+async def admin_create_event_alias(request: Request):
+    auth = _require_auth_json(request)
+    if isinstance(auth, JSONResponse):
+        return auth
+
+    try:
+        body = await request.json()
+    except Exception:
+        return JSONResponse(status_code=400, content={"message": "Invalid JSON payload."})
+
+    if "starts_at" not in body:
+        body = {
+            "slug": body.get("slug", ""),
+            "name": body.get("name", ""),
+            "starts_at": body.get("event_date", ""),
+            "location_type": "in_person",
+            "location_text": body.get("venue", ""),
+            "description": "",
+            "cover_image_url": "",
+            "capacity": None,
+            "status": "published" if bool(body.get("is_published", True)) else "draft",
+            "checkin_pin": body.get("checkin_pin", ""),
+        }
+
+    if not isinstance(body, dict):
+        return JSONResponse(status_code=400, content={"message": "Invalid JSON payload."})
+
+    return _create_event_from_payload(body, auth)
 
 
 @app.get("/api/admin/events/{slug}/attendees")
 def admin_event_attendees(slug: str, request: Request):
-    auth = _require_admin_json(request)
+    auth = _require_auth_json(request)
     if isinstance(auth, JSONResponse):
         return auth
 
@@ -690,8 +1001,8 @@ def admin_event_attendees(slug: str, request: Request):
             "event": {
                 "slug": event["slug"],
                 "name": event["name"],
-                "event_date": event["event_date"],
-                "venue": event["venue"],
+                "event_date": event["starts_at"] or event["event_date"],
+                "venue": event["location_text"] or event["venue"],
             },
             "attendees": [
                 {
