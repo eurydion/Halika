@@ -85,3 +85,10 @@
 - **Reason:** Preserves secure check-in behavior without increasing form complexity.
 - **Alternatives rejected:**
   - Removing PIN from event model: weakens check-in protection.
+
+## 2026-12-03 — UX rework: one page per event, instant ticket, manage page
+
+- **Decision:** Registration moves inline onto `/e/<slug>`. A successful registration opens an on-screen ticket (`/e/<slug>/ticket/<id>`). Each event gets an organizer **Manage** page (`/manage/<slug>`) with Overview (share link, stats, check-in PIN), Guests (search, manual check-in, CSV) and Edit. Check-in verifies the PIN up front, skips it for the signed-in host, and adds a search-by-name fallback.
+- **Reason:** The old flow had three pages for guests, never showed the ticket, hid the check-in PIN from organizers, and had no guest list.
+- **Also:** Capacity is enforced on the server. The attendees API checks ownership. PIN storage is per event. The visual system was replaced (see root `DESIGN.md`; `mds/DESIGN.md` is superseded).
+- **Alternatives rejected:** A separate registration page (an extra click with no benefit). Email-only tickets (they fail when mail is slow or lands in spam).

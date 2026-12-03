@@ -22,6 +22,7 @@ def _render_email_html(attendee: dict[str, str]) -> str:
         .replace("{{EVENT_DATE}}", html.escape(attendee["event_date"]))
         .replace("{{EVENT_VENUE}}", html.escape(attendee["event_venue"]))
         .replace("{{REGISTRATION_ID}}", html.escape(attendee["id"]))
+        .replace("{{TICKET_URL}}", html.escape(attendee.get("ticket_url") or get_settings().base_url))
     )
 
 
@@ -30,8 +31,9 @@ def _render_email_text(attendee: dict[str, str]) -> str:
         f"Halika\n\n"
         f"You're registered, {attendee['full_name']}.\n\n"
         f"{attendee['event_name']}\n{attendee['event_date']}\n{attendee['event_venue']}\n\n"
-        "Show this QR code at the door.\n"
-        f"Registration ID: {attendee['id']}\n"
+        "Show this QR code at the entrance.\n"
+        f"View your ticket online: {attendee.get('ticket_url', '')}\n"
+        f"Ticket ID: {attendee['id'][:8].upper()}\n"
     )
 
 

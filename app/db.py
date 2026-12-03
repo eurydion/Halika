@@ -62,6 +62,7 @@ def init_db() -> None:
         _ensure_column(conn, "events", "status", "TEXT NOT NULL DEFAULT 'published'")
         _ensure_column(conn, "events", "created_by", "TEXT")
         _ensure_column(conn, "events", "updated_at", "TEXT")
+        _ensure_column(conn, "events", "cover_tone", "INTEGER")
 
         conn.execute(
             """

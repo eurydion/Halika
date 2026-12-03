@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Your ticket · {{EVENT_NAME}}</title>
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#f3f2ef" />
+    <link rel="stylesheet" href="/static/css/halika.css?v=3" />
+  </head>
+  <body>
+    <header class="nav">
+      <div class="wrap nav-inner">
+        <a class="wordmark" href="/"><span class="wordmark-dot" aria-hidden="true"></span>halika</a>
+      </div>
+    </header>
+
+    <main class="wrap-narrow ticket-page" data-checked-in="{{CHECKED_IN}}">
+      <div class="stack" style="--gap: 6px; text-align: center">
+        <h1 style="font-size: 1.9rem">You're in, {{GUEST_FIRST_NAME}}!</h1>
+        <p class="muted">Show this QR code at the entrance. We also sent it to <b>{{GUEST_EMAIL}}</b>.</p>
+      </div>
+
+      <article class="ticket" aria-label="Ticket for {{EVENT_NAME}}">
+        {{COVER_HTML}}
+        <div class="ticket-section">
+          <h2 style="font-size: 1.3rem">{{EVENT_NAME}}</h2>
+          <dl class="ticket-meta" style="margin: 16px 0 0">
+            <div class="full"><dt>Guest</dt><dd>{{GUEST_NAME}}</dd></div>
+            <div><dt>Date</dt><dd>{{EVENT_DATE_LABEL}}</dd></div>
+            <div><dt>Time</dt><dd>{{EVENT_TIME_LABEL}}</dd></div>
+            <div class="full"><dt>Location</dt><dd>{{EVENT_VENUE}}</dd></div>
+          </dl>
+        </div>
+        <div class="ticket-perf" aria-hidden="true"></div>
+        <div class="ticket-qr">
+          <img src="{{QR_URL}}" alt="QR code for {{GUEST_NAME}}" width="240" height="240" />
+          <span class="ticket-code">TICKET {{TICKET_CODE}}</span>
+          <span id="checked-pill" class="pill pill-ok hidden">
+            <svg class="icon" aria-hidden="true"><use href="/static/img/icons.svg#i-check"></use></svg>Checked in
+          </span>
+        </div>
+      </article>
+
+      <div class="ticket-actions">
+        <a class="btn btn-secondary" href="{{EVENT_CALENDAR_URL}}">
+          <svg class="icon" aria-hidden="true"><use href="/static/img/icons.svg#i-calendar"></use></svg>Add to calendar
+        </a>
+        <button class="btn btn-secondary" type="button" onclick="window.print()">
+          <svg class="icon" aria-hidden="true"><use href="/static/img/icons.svg#i-download"></use></svg>Save or print
+        </button>
+      </div>
+      <p class="small muted no-print" style="text-align: center; margin-top: 20px">
+        Tip: take a screenshot so you have it offline. <a href="{{EVENT_DETAILS_URL}}">Back to event page</a>
+      </p>
+    </main>
+    <script>
+      if (document.querySelector("main").dataset.checkedIn === "1") {
+        document.getElementById("checked-pill").classList.remove("hidden");
+      }
+    </script>
+  </body>
+</html>

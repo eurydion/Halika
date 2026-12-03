@@ -1,5 +1,7 @@
 # Halika — Design System
 
+> **Superseded (2026-12-03).** The current design system is in `/DESIGN.md` at the project root. This file is kept for history.
+
 Simple. Black and white. Minimalist. Calm and fast to use, especially on a phone at a busy door.
 
 ## Palette (only these)

@@ -6,3 +6,4 @@ venv/
 halika.db
 qrcodes/
 outbox/
+.impeccable/review/

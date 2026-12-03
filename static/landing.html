@@ -2,97 +2,123 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Halika — Host events without friction</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="/static/css/halika.css?v=20261203c" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Halika · Event pages, QR tickets and check-in</title>
+    <meta name="description" content="Create an event page, share one link, and check guests in with QR tickets." />
+    <meta name="theme-color" content="#f3f2ef" />
+    <link rel="preload" href="/static/fonts/bricolage-grotesque-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/static/css/halika.css?v=3" />
   </head>
   <body>
-    <header class="topbar">
-      <div class="container topbar-inner">
-        <div class="wordmark">Halika</div>
-        <nav class="topbar-links" aria-label="Primary">
-          <a href="{{DISCOVER_URL}}">Discover</a>
-          <a href="/create">Create</a>
+    <header class="nav">
+      <div class="wrap nav-inner">
+        <a class="wordmark" href="/"><span class="wordmark-dot" aria-hidden="true"></span>halika</a>
+        <nav class="nav-links" aria-label="Main">
+          <a href="/discover">Discover</a>
         </nav>
-        <div class="topbar-actions">
-          <a id="signin-link" class="btn btn-secondary" href="{{SIGNIN_URL}}">Sign in</a>
-          <a id="cta-nav" class="btn btn-primary" href="{{PRIMARY_CTA}}">Create your first event</a>
+        <div class="nav-actions" data-nav-auth>
+          <a class="btn btn-ghost" href="/login">Sign in</a>
+          <a class="btn btn-primary" href="/events/new">Create event</a>
         </div>
       </div>
     </header>
 
-    <main class="container">
-      <section class="hero hero-glow stack-24">
-        <h1>Bring your community together, beautifully.</h1>
-        <p class="subheadline">
-          Discover live events and launch your own in minutes. Halika keeps registration, check-in, and hosting in one calm, colorful flow.
-        </p>
-        <div class="actions-row" style="justify-content: center">
-          <a id="cta-hero" class="btn btn-primary" href="{{PRIMARY_CTA}}">Create your event</a>
-          <a class="btn btn-secondary" href="{{DISCOVER_URL}}">Explore events</a>
+    <main class="wrap">
+      <section class="hero">
+        <div>
+          <h1>Make the page.<br />Share the link.<br /><em>Scan them in.</em></h1>
+          <p class="hero-lede">
+            Halika gives your event one simple page. Guests register in a minute and get a QR ticket right away.
+            At the door, any phone becomes the scanner.
+          </p>
+          <div class="hero-actions">
+            <a class="btn btn-primary btn-lg" href="/events/new">Create your event</a>
+            <a class="btn btn-secondary btn-lg" href="/discover">Find events</a>
+          </div>
         </div>
-        <div class="hero-band">
-          <span class="hero-chip">Night markets</span>
-          <span class="hero-chip">Workshops</span>
-          <span class="hero-chip">Tech meetups</span>
-          <span class="hero-chip">Creator sessions</span>
+
+        <div class="demo" aria-label="Example of an event page, a ticket and a check-in">
+          <span class="demo-label">Example</span>
+          <div class="demo-event">
+            <div class="cover cover-gen cover-wide tone-4" aria-hidden="true">
+              <span class="cover-date">SAT · MAR 14</span>
+              <span class="cover-title">Sunday Run Club</span>
+            </div>
+            <p class="demo-title"><strong>Sunday Run Club</strong></p>
+            <p>Sat, Mar 14 · 6:00 AM · Bonifacio High Street</p>
+          </div>
+          <div class="demo-ticket">
+            <img src="/static/img/sample-qr.png" alt="" width="160" height="160" />
+            <strong>Ana Reyes</strong>
+            <span class="muted">Show at the entrance</span>
+          </div>
+          <div class="demo-scan">
+            <span class="tile"><svg class="icon" aria-hidden="true"><use href="/static/img/icons.svg#i-check"></use></svg></span>
+            <div>
+              <strong>Checked in</strong>
+              <span>Ana Reyes · 5:52 AM</span>
+            </div>
+          </div>
         </div>
       </section>
 
-      <section class="landing-section stack-16">
-        <h2>How it works</h2>
-        <div class="card-grid">
-          <article class="step-card stack-12">
-            <h3>Create</h3>
-            <p class="muted">Set name, date, location, and details with instant preview.</p>
-          </article>
-          <article class="step-card stack-12">
-            <h3>Publish</h3>
-            <p class="muted">Go live with one click and share a clean event link.</p>
-          </article>
-          <article class="step-card stack-12">
-            <h3>Manage</h3>
-            <p class="muted">Track upcoming, past, and draft events from one dashboard.</p>
-          </article>
-        </div>
-      </section>
-
-      <section class="landing-section stack-16">
+      <section class="section" aria-labelledby="upcoming-title">
         <div class="section-head">
-          <h2>Discover live events</h2>
-          <a href="{{DISCOVER_URL}}">View all</a>
+          <h2 id="upcoming-title">Happening soon</h2>
+          <a href="/discover">See all events</a>
         </div>
-        <div id="discover-skeleton" class="events-grid">
-          <div class="skeleton" style="height: 280px"></div>
-          <div class="skeleton" style="height: 280px"></div>
-          <div class="skeleton" style="height: 280px"></div>
-        </div>
-        <div id="discover-grid" class="events-grid hidden"></div>
-        <div id="discover-empty" class="empty-state hidden stack-16">
-          <h3>No published events yet</h3>
-          <p class="muted">Be the first to publish an event.</p>
-          <div><a class="btn btn-primary" href="/create">Create event</a></div>
+        <div id="upcoming" class="event-grid" aria-busy="true">
+          <div class="skeleton-row" style="height: 240px"></div>
+          <div class="skeleton-row" style="height: 240px"></div>
+          <div class="skeleton-row" style="height: 240px"></div>
         </div>
       </section>
 
-      <section class="landing-section stack-16">
-        <h2>Built for fast, focused flows</h2>
-        <div class="feature-list">
-          <div class="feature-item">Clean event creation with live preview</div>
-          <div class="feature-item">Simple drafts and publishing</div>
-          <div class="feature-item">Shareable, event-specific check-in pages</div>
-          <div class="feature-item">Keyboard friendly and responsive layouts</div>
+      <section class="section" aria-labelledby="how-title">
+        <div class="section-head">
+          <h2 id="how-title">How it works</h2>
+        </div>
+        <div class="how">
+          <div>
+            <h3>If you're hosting</h3>
+            <ol>
+              <li><strong>Create your event</strong><span>Name, date, place. Publish it or keep it as a draft.</span></li>
+              <li><strong>Share one link</strong><span>Post it anywhere. Registrations show up on your guest list.</span></li>
+              <li><strong>Check people in</strong><span>Open the scanner on any phone. Door staff only need the PIN.</span></li>
+            </ol>
+          </div>
+          <div>
+            <h3>If you're attending</h3>
+            <ol>
+              <li><strong>Open the event link</strong><span>No account or app needed.</span></li>
+              <li><strong>Fill in four details</strong><span>Your QR ticket appears right away. A copy goes to your email.</span></li>
+              <li><strong>Show your QR at the door</strong><span>One scan and you're in.</span></li>
+            </ol>
+          </div>
         </div>
       </section>
+
+      <footer class="footer">
+        <span><b>halika</b> means “come” in Tagalog.</span>
+        <span><a href="/discover">Discover</a> · <a href="/login">Host sign in</a></span>
+      </footer>
     </main>
 
-    <footer class="site-footer">
-      Halika · Lightweight event operations
-    </footer>
-
-    <script src="/static/js/landing.js?v=20261203c"></script>
+    <script src="/static/js/halika.js?v=3"></script>
+    <script>
+      (async function () {
+        const { api, eventCard, esc } = window.Halika;
+        Halika.hydrateNav();
+        const grid = document.getElementById("upcoming");
+        const { ok, data } = await api("/api/discover?limit=4");
+        grid.removeAttribute("aria-busy");
+        const events = ok ? data.events || [] : [];
+        if (!events.length) {
+          grid.outerHTML = `<div class="empty"><p>No public events yet. Be the first to host one.</p><a class="btn btn-primary" href="/events/new">Create event</a></div>`;
+          return;
+        }
+        grid.innerHTML = events.map(eventCard).join("");
+      })();
+    </script>
   </body>
 </html>

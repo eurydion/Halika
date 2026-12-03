@@ -2,108 +2,134 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Halika — {{EVENT_NAME}}</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="/static/css/halika.css?v=20261203c" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{{EVENT_NAME}} · Halika</title>
+    <meta name="description" content="{{EVENT_DATE}} · {{EVENT_VENUE}}" />
+    <meta property="og:title" content="{{EVENT_NAME}}" />
+    <meta property="og:description" content="{{EVENT_DATE}} · {{EVENT_VENUE}}" />
+    <meta name="theme-color" content="#f3f2ef" />
+    <link rel="preload" href="/static/fonts/bricolage-grotesque-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/static/css/halika.css?v=3" />
   </head>
   <body>
+    <header class="nav">
+      <div class="wrap nav-inner">
+        <a class="wordmark" href="/"><span class="wordmark-dot" aria-hidden="true"></span>halika</a>
+        <nav class="nav-links" aria-label="Main">
+          <a href="/discover">Discover</a>
+        </nav>
+        <div class="nav-actions" data-nav-auth>
+          <a class="btn btn-ghost" href="/login">Host sign in</a>
+        </div>
+      </div>
+    </header>
+
     <main
-      class="page stack-24"
+      class="wrap event-page"
       data-can-manage="{{CAN_MANAGE}}"
-      data-manage-endpoint="{{MANAGE_API_ENDPOINT}}"
+      data-reg-state="{{REG_STATE}}"
+      data-register-endpoint="{{REGISTER_ENDPOINT}}"
       data-location-type="{{EVENT_LOCATION_TYPE}}"
     >
-      <header class="app-header">
-        <div>
-          <div class="wordmark">Halika</div>
-          <p class="muted">Event details</p>
-        </div>
-        <div class="topbar-actions">
-          <a class="btn btn-secondary" href="/discover">Discover</a>
-          <a class="btn btn-primary" href="{{EVENT_REGISTER_URL}}">Register now</a>
-        </div>
-      </header>
+      <div id="host-banner" class="banner hidden">
+        <span>You're the host of this event. This is what guests see.</span>
+        <a class="btn btn-secondary btn-sm" href="{{EVENT_MANAGE_URL}}">Manage event</a>
+      </div>
 
-      <section class="card stack-16">
-        <div class="preview-cover" id="event-cover"></div>
-        <h1 style="font-size: clamp(1.7rem, 3vw, 2.5rem)">{{EVENT_NAME}}</h1>
-        <p class="muted">{{EVENT_DATE}}</p>
-        <p class="muted">{{EVENT_VENUE}}</p>
-        <p class="muted">{{EVENT_DESCRIPTION}}</p>
-        <p class="helper-text" id="capacity-line"></p>
-        <div class="actions-row">
-          <a class="btn btn-primary" href="{{EVENT_REGISTER_URL}}">Continue to registration</a>
-          <a class="btn btn-secondary" href="{{EVENT_CHECKIN_PAGE_URL}}">Open check-in page</a>
-        </div>
-      </section>
+      <div class="event-layout">
+        <aside class="event-aside">
+          {{COVER_HTML}}
+          <p class="event-going">
+            <svg class="icon" aria-hidden="true"><use href="/static/img/icons.svg#i-users"></use></svg>
+            <span>{{GOING_LABEL}}</span>
+          </p>
+        </aside>
 
-      <section id="manage-panel" class="card stack-16 hidden">
-        <div class="stack-12">
-          <h2>Manage this event</h2>
-          <p class="muted">Only the event creator can edit, archive, or delete this event.</p>
-        </div>
-
-        <form id="manage-form" class="stack-16" novalidate>
-          <div>
-            <label for="name">Event name</label>
-            <input id="name" name="name" value="{{EVENT_NAME}}" required />
-            <p id="error-name" class="error-text" hidden aria-live="polite"></p>
-          </div>
-
-          <div class="field-row">
-            <div>
-              <label for="starts_at">Date & time</label>
-              <input id="starts_at" name="starts_at" type="datetime-local" value="{{EVENT_STARTS_AT_INPUT}}" required />
-              <p id="error-starts_at" class="error-text" hidden aria-live="polite"></p>
-            </div>
-            <div>
-              <label for="capacity">Capacity</label>
-              <input id="capacity" name="capacity" type="number" min="1" value="{{EVENT_CAPACITY}}" />
-              <p id="error-capacity" class="error-text" hidden aria-live="polite"></p>
+        <div class="event-main">
+          <div class="stack" style="--gap: 20px">
+            <h1 class="event-title">{{EVENT_NAME}}</h1>
+            <div class="info-list">
+              <div class="info-row">
+                <span class="tile tile-date" aria-hidden="true"><b>{{EVENT_MONTH}}</b><i>{{EVENT_DAY}}</i></span>
+                <div>
+                  <strong>{{EVENT_DATE_LABEL}}</strong>
+                  <span>{{EVENT_TIME_LABEL}}</span>
+                </div>
+              </div>
+              <div class="info-row">
+                <span class="tile" aria-hidden="true">
+                  <svg class="icon" id="loc-icon"><use href="/static/img/icons.svg#i-pin"></use></svg>
+                </span>
+                <div>
+                  <strong id="loc-text">{{EVENT_VENUE}}</strong>
+                  <span>{{EVENT_LOCATION_KIND}}</span>
+                </div>
+              </div>
             </div>
           </div>
 
-          <div class="field-row">
-            <div>
-              <label for="location_type">Location type</label>
-              <select id="location_type" name="location_type">
-                <option value="in_person">In person</option>
-                <option value="online">Online</option>
-              </select>
+          <section id="register" class="card reg-card" aria-labelledby="reg-title">
+            <div class="reg-card-head">
+              <span id="reg-title">Registration</span>
+              <span class="muted small">{{SPOTS_LABEL}}</span>
             </div>
-            <div>
-              <label for="location_text">Location</label>
-              <input id="location_text" name="location_text" value="{{EVENT_VENUE}}" required />
-              <p id="error-location_text" class="error-text" hidden aria-live="polite"></p>
+            <div class="reg-card-body">
+              <form id="reg-form" class="stack hidden" novalidate>
+                <p class="muted">Fill in your details to get your QR ticket. It shows up right away and is also sent to your email.</p>
+                <div class="field">
+                  <label for="full_name">Full name</label>
+                  <input id="full_name" name="full_name" autocomplete="name" required maxlength="100" />
+                  <p class="error" id="err-full_name" data-for="full_name" hidden></p>
+                </div>
+                <div class="field">
+                  <label for="email">Email</label>
+                  <input id="email" name="email" type="email" autocomplete="email" inputmode="email" required />
+                  <p class="error" id="err-email" data-for="email" hidden></p>
+                </div>
+                <div class="grid-2">
+                  <div class="field">
+                    <label for="organization">Organization</label>
+                    <input id="organization" name="organization" autocomplete="organization" required maxlength="120" placeholder="School, company or group" />
+                    <p class="error" id="err-organization" data-for="organization" hidden></p>
+                  </div>
+                  <div class="field">
+                    <label for="contact_number">Contact number</label>
+                    <input id="contact_number" name="contact_number" type="tel" autocomplete="tel" inputmode="tel" required placeholder="+63 917 123 4567" />
+                    <p class="error" id="err-contact_number" data-for="contact_number" hidden></p>
+                  </div>
+                </div>
+                <p id="reg-alert" class="form-alert" role="alert" hidden></p>
+                <button id="reg-submit" class="btn btn-primary btn-lg btn-block" type="submit">Register</button>
+              </form>
+
+              <div class="reg-closed hidden" data-state="full">
+                <span class="tile"><svg class="icon" aria-hidden="true"><use href="/static/img/icons.svg#i-users"></use></svg></span>
+                <div><strong>This event is full</strong><p class="muted">Registration closed because every spot is taken.</p></div>
+              </div>
+              <div class="reg-closed hidden" data-state="ended">
+                <span class="tile"><svg class="icon" aria-hidden="true"><use href="/static/img/icons.svg#i-clock"></use></svg></span>
+                <div><strong>This event has ended</strong><p class="muted">Registration is closed. <a href="/discover">Find other events</a></p></div>
+              </div>
+              <div class="reg-closed hidden" data-state="archived">
+                <span class="tile"><svg class="icon" aria-hidden="true"><use href="/static/img/icons.svg#i-lock"></use></svg></span>
+                <div><strong>This event is archived</strong><p class="muted">Only you can see it. Guests can't register.</p></div>
+              </div>
+              <div class="reg-closed hidden" data-state="draft">
+                <span class="tile"><svg class="icon" aria-hidden="true"><use href="/static/img/icons.svg#i-lock"></use></svg></span>
+                <div><strong>Draft preview</strong><p class="muted">Publish this event to open registration. Only you can see this page.</p></div>
+              </div>
             </div>
-          </div>
+          </section>
 
-          <div>
-            <label for="cover_image_url">Cover image URL</label>
-            <input id="cover_image_url" name="cover_image_url" value="{{EVENT_COVER_IMAGE_URL}}" />
-            <p id="error-cover_image_url" class="error-text" hidden aria-live="polite"></p>
-          </div>
-
-          <div>
-            <label for="description">Description</label>
-            <textarea id="description" name="description">{{EVENT_DESCRIPTION}}</textarea>
-          </div>
-
-          <p id="manage-error" class="error-text" hidden aria-live="polite"></p>
-
-          <div class="actions-row">
-            <button type="submit" id="save-btn" class="btn btn-primary">Save changes</button>
-            <button type="button" id="archive-btn" class="btn btn-secondary">Archive event</button>
-            <button type="button" id="delete-btn" class="btn btn-secondary">Delete event</button>
-          </div>
-        </form>
-      </section>
+          <section class="about" id="about">
+            <h2>About this event</h2>
+            <p>{{EVENT_DESCRIPTION}}</p>
+          </section>
+        </div>
+      </div>
     </main>
 
-    <div id="toast-wrap" class="toast-wrap" aria-live="polite" aria-atomic="true"></div>
-    <script src="/static/js/event-details.js?v=20261203c"></script>
+    <script src="/static/js/halika.js?v=3"></script>
+    <script src="/static/js/event-details.js?v=3"></script>
   </body>
 </html>

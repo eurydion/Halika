@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Manage · {{EVENT_NAME}} · Halika</title>
+    <meta name="theme-color" content="#f3f2ef" />
+    <link rel="stylesheet" href="/static/css/halika.css?v=3" />
+  </head>
+  <body>
+    <header class="nav">
+      <div class="wrap nav-inner">
+        <a class="wordmark" href="/events"><span class="wordmark-dot" aria-hidden="true"></span>halika</a>
+        <nav class="nav-links" aria-label="Main">
+          <a href="/events" aria-current="page">Events</a>
+          <a href="/discover">Discover</a>
+        </nav>
+        <div class="nav-actions">
+          <span class="nav-user">{{USER_EMAIL}}</span>
+          <button class="btn btn-ghost btn-sm" type="button" data-logout>Sign out</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="wrap-mid" data-slug="{{EVENT_SLUG}}" style="padding-bottom: 96px">
+      <a class="btn btn-ghost btn-sm" href="/events" style="margin: 16px 0 0 -12px">
+        <svg class="icon" aria-hidden="true"><use href="/static/img/icons.svg#i-arrow-left"></use></svg>All events
+      </a>
+
+      <header class="manage-head">
+        <div id="head-cover"></div>
+        <div>
+          <h1 id="head-name">{{EVENT_NAME}}</h1>
+          <div class="manage-head-meta">
+            <span id="head-when">{{EVENT_DATE}}</span>
+            <span id="head-status"></span>
+          </div>
+        </div>
+        <div class="manage-head-actions">
+          <a class="btn btn-secondary" href="{{EVENT_DETAILS_URL}}" target="_blank" rel="noopener">
+            Event page<svg class="icon" aria-hidden="true"><use href="/static/img/icons.svg#i-external"></use></svg>
+          </a>
+          <a class="btn btn-primary" href="{{EVENT_CHECKIN_PAGE_URL}}">
+            <svg class="icon" aria-hidden="true"><use href="/static/img/icons.svg#i-scan"></use></svg>Check in guests
+          </a>
+        </div>
+      </header>
+
+      <div class="tabbar" role="tablist" aria-label="Manage event">
+        <button role="tab" id="tab-overview" aria-controls="panel-overview" data-tab="overview">Overview</button>
+        <button role="tab" id="tab-guests" aria-controls="panel-guests" data-tab="guests">Guests <span class="count num muted" id="guest-count"></span></button>
+        <button role="tab" id="tab-edit" aria-controls="panel-edit" data-tab="edit">Edit event</button>
+      </div>
+
+      <section id="panel-overview" role="tabpanel" aria-labelledby="tab-overview">
+        <div id="flash"></div>
+        <div class="overview" id="overview" aria-busy="true">
+          <div class="skeleton-row span-2" style="height: 120px"></div>
+          <div class="skeleton-row" style="height: 200px"></div>
+          <div class="skeleton-row" style="height: 200px"></div>
+        </div>
+      </section>
+
+      <section id="panel-guests" role="tabpanel" aria-labelledby="tab-guests" hidden>
+        <div class="toolbar">
+          <div class="search">
+            <svg class="icon" aria-hidden="true"><use href="/static/img/icons.svg#i-search"></use></svg>
+            <label for="guest-search" class="sr-only">Search guests</label>
+            <input id="guest-search" type="search" placeholder="Search name, email or organization" autocomplete="off" />
+          </div>
+          <a class="btn btn-secondary" href="/api/events/{{EVENT_SLUG}}/guests.csv" download>
+            <svg class="icon" aria-hidden="true"><use href="/static/img/icons.svg#i-download"></use></svg>Export CSV
+          </a>
+        </div>
+        <div id="guests" aria-live="polite"></div>
+      </section>
+
+      <section id="panel-edit" role="tabpanel" aria-labelledby="tab-edit" hidden>
+        <form id="edit-form" novalidate></form>
+        <div class="card danger-zone" id="danger">
+          <h2 style="margin-bottom: 12px">Event status</h2>
+          <div class="row" id="publish-row"></div>
+          <div class="row">
+            <div>
+              <strong>Archive event</strong>
+              <p class="muted small">Hides it from guests and closes registration. Your guest list is kept.</p>
+            </div>
+            <button type="button" class="btn btn-secondary" id="archive-btn">Archive</button>
+          </div>
+          <div class="row">
+            <div>
+              <strong>Delete event</strong>
+              <p class="muted small">Permanently removes the event and every registration. This can't be undone.</p>
+            </div>
+            <button type="button" class="btn btn-danger" id="delete-btn">Delete event</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script src="/static/js/halika.js?v=3"></script>
+    <script src="/static/js/event-form.js?v=3"></script>
+    <script src="/static/js/manage.js?v=3"></script>
+  </body>
+</html>

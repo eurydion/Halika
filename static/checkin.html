@@ -2,62 +2,78 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Halika — Check-in</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Inter:wght@400;500;600&display=swap"
-      rel="stylesheet"
-    />
-    <link rel="stylesheet" href="/static/css/halika.css?v=20261203b" />
-    <script src="https://unpkg.com/html5-qrcode" defer></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Check-in · {{EVENT_NAME}}</title>
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#121115" />
+    <link rel="stylesheet" href="/static/css/halika.css?v=3" />
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js" defer></script>
   </head>
-  <body>
-    <main class="page" data-checkin-endpoint="{{CHECKIN_API_ENDPOINT}}">
-      <header class="header">
-        <h1 class="wordmark">Halika</h1>
-      </header>
-
-      <section id="pin-section" class="card">
-        <form id="pin-form" class="stack-24">
-          <div>
-            <label for="pin">Staff PIN</label>
-            <input id="pin" name="pin" type="password" inputmode="numeric" required />
-            <p id="pin-error" class="error-text" hidden aria-live="polite"></p>
+  <body class="door">
+    <main
+      data-slug="{{EVENT_SLUG}}"
+      data-endpoint="{{CHECKIN_API_ENDPOINT}}"
+      data-is-host="{{IS_HOST}}"
+    >
+      <section id="pin-screen" class="wrap-narrow pin-screen" hidden>
+        <div class="stack" style="--gap: 8px; text-align: center">
+          <h1 style="font-size: 1.6rem">{{EVENT_NAME}}</h1>
+          <p class="muted">Door check-in · {{EVENT_DATE}}</p>
+        </div>
+        <form id="pin-form" class="stack" style="--gap: 16px" novalidate>
+          <div class="field">
+            <label for="pin" style="text-align: center">Staff PIN</label>
+            <input id="pin" name="pin" class="pin-input" type="password" inputmode="numeric" autocomplete="one-time-code" maxlength="12" required />
+            <p class="error" id="err-pin" data-for="pin" hidden style="text-align: center"></p>
           </div>
-          <button class="btn btn-primary" type="submit">Continue</button>
+          <div class="field">
+            <label for="station">Station name <span class="label-note">(optional)</span></label>
+            <input id="station" name="station" placeholder="e.g. Main door" maxlength="40" />
+          </div>
+          <button class="btn btn-primary btn-lg btn-block" type="submit" id="pin-submit">Start checking in</button>
+          <p class="muted small" style="text-align: center">Get the PIN from the event host.</p>
         </form>
       </section>
 
-      <section id="scanner-section" class="card stack-24 hidden">
-        <div>
-          <label for="device-label">Device Label (optional)</label>
-          <input id="device-label" name="device-label" type="text" placeholder="Door 1" />
-        </div>
-
-        <div class="stack-24">
-          <div id="reader" style="width: 100%;"></div>
-          <button id="camera-toggle" class="btn btn-secondary" type="button">Start camera</button>
-        </div>
-
-        <form id="manual-form" class="stack-24">
-          <div>
-            <label for="manual-input">Scanner/Manual Input</label>
-            <input id="manual-input" name="manual-input" type="text" autocomplete="off" />
+      <div id="scanner-screen" hidden>
+        <header class="door-top">
+          <div class="wrap-narrow door-top-inner">
+            <h1>{{EVENT_NAME}}</h1>
+            <span class="door-count" aria-live="polite"><b id="count-in">0</b> / <span id="count-total">0</span> in</span>
           </div>
-          <button class="btn btn-primary" type="submit">Submit code</button>
-        </form>
+        </header>
 
-        <div id="result" class="result-card status-other" aria-live="polite">
-          <div class="result-title">READY</div>
-          <p>Scan a QR code to check in.</p>
+        <div class="wrap-narrow door-main">
+          <div class="viewfinder">
+            <div id="reader"></div>
+            <div class="viewfinder-frame hidden" id="frame"></div>
+            <div class="viewfinder-idle" id="idle">
+              <svg class="icon" aria-hidden="true"><use href="/static/img/icons.svg#i-camera"></use></svg>
+              <p id="idle-text">Point the camera at a guest's QR code.</p>
+              <button class="btn btn-primary btn-lg" type="button" id="camera-start">Start camera</button>
+            </div>
+          </div>
+          <button class="btn btn-ghost btn-sm hidden" type="button" id="camera-stop" style="justify-self: center">Pause camera</button>
+
+          <form id="find-form" class="stack" style="--gap: 8px" autocomplete="off">
+            <label class="label" for="find">No QR? Find the guest by name</label>
+            <div class="search">
+              <svg class="icon" aria-hidden="true"><use href="/static/img/icons.svg#i-search"></use></svg>
+              <input id="find" type="search" placeholder="Search name or email" />
+            </div>
+            <div id="find-results" class="door-search-results" aria-live="polite"></div>
+          </form>
+
+          <p class="muted small" style="text-align: center">
+            <button class="link-btn" type="button" id="lock" style="color: var(--ink-2); font-weight: 500">Lock scanner</button>
+          </p>
         </div>
-      </section>
+      </div>
 
-      <footer>{{EVENT_NAME}} — {{EVENT_DATE}}</footer>
+      <div id="result" class="result" role="alert" hidden></div>
     </main>
 
-    <script src="/static/js/checkin.js?v=20261203b"></script>
+    <script src="/static/js/halika.js?v=3"></script>
+    <script src="/static/js/checkin.js?v=3"></script>
   </body>
 </html>

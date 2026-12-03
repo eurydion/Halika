@@ -2,97 +2,39 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Halika — Create event</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="/static/css/halika.css?v=20261203b" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Create event · Halika</title>
+    <meta name="theme-color" content="#f3f2ef" />
+    <link rel="preload" href="/static/fonts/bricolage-grotesque-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/static/css/halika.css?v=3" />
   </head>
   <body>
-    <main class="page app-shell">
-      <header class="app-header">
+    <header class="nav">
+      <div class="wrap nav-inner">
+        <a class="wordmark" href="/events"><span class="wordmark-dot" aria-hidden="true"></span>halika</a>
+        <nav class="nav-links" aria-label="Main">
+          <a href="/events">Events</a>
+          <a href="/discover">Discover</a>
+        </nav>
+        <div class="nav-actions">
+          <span class="nav-user">{{USER_EMAIL}}</span>
+          <button class="btn btn-ghost btn-sm" type="button" data-logout>Sign out</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <div class="page-head" style="padding-bottom: 28px">
         <div>
-          <div class="wordmark">Halika</div>
-          <p class="muted">Create event</p>
+          <h1 style="font-size: 1.6rem">Create an event</h1>
+          <p class="muted" style="margin-top: 4px">You can change everything later. Guests only see it once you publish.</p>
         </div>
-        <div class="topbar-actions">
-          <a class="btn btn-secondary" href="/events/mine">Back to events</a>
-        </div>
-      </header>
-
-      <section class="create-layout">
-        <form id="create-event-form" class="card stack-16" novalidate>
-          <div>
-            <label for="name">Event name</label>
-            <input id="name" name="name" required maxlength="140" />
-            <p id="error-name" class="error-text" hidden aria-live="polite"></p>
-          </div>
-
-          <div class="field-row">
-            <div>
-              <label for="starts_at">Date & time</label>
-              <input id="starts_at" name="starts_at" type="datetime-local" required />
-              <p id="error-starts_at" class="error-text" hidden aria-live="polite"></p>
-            </div>
-            <div>
-              <label for="capacity">Capacity</label>
-              <input id="capacity" name="capacity" type="number" min="1" placeholder="Optional" />
-              <p id="error-capacity" class="error-text" hidden aria-live="polite"></p>
-            </div>
-          </div>
-
-          <div class="field-row">
-            <div>
-              <label for="location_type">Location type</label>
-              <select id="location_type" name="location_type">
-                <option value="in_person">In person</option>
-                <option value="online">Online</option>
-              </select>
-              <p id="error-location_type" class="error-text" hidden aria-live="polite"></p>
-            </div>
-            <div>
-              <label for="location_text">Location</label>
-              <input id="location_text" name="location_text" placeholder="Venue or meeting link" required />
-              <p id="error-location_text" class="error-text" hidden aria-live="polite"></p>
-            </div>
-          </div>
-
-          <div>
-            <label for="cover_image_url">Cover image URL</label>
-            <input id="cover_image_url" name="cover_image_url" placeholder="https://..." />
-            <p id="error-cover_image_url" class="error-text" hidden aria-live="polite"></p>
-          </div>
-
-          <div>
-            <label for="description">Description</label>
-            <textarea id="description" name="description" placeholder="Tell people what this event is about."></textarea>
-            <p id="error-description" class="error-text" hidden aria-live="polite"></p>
-          </div>
-
-          <p id="form-error" class="error-text" hidden aria-live="polite"></p>
-
-          <div class="actions-row">
-            <button id="save-draft" class="btn btn-secondary" type="button">Save as draft</button>
-            <button id="publish" class="btn btn-primary" type="button">Publish</button>
-          </div>
-        </form>
-
-        <aside class="card preview-card stack-16">
-          <h3>Live preview</h3>
-          <div class="preview-cover" id="preview-cover"></div>
-          <div class="stack-12">
-            <h2 id="preview-name">Your event title</h2>
-            <p class="muted" id="preview-when">Date and time</p>
-            <p class="muted" id="preview-where">Location</p>
-            <p class="muted" id="preview-capacity">Capacity: —</p>
-            <p id="preview-description" class="muted">Your event description will appear here.</p>
-          </div>
-        </aside>
-      </section>
+      </div>
+      <form id="create-form" novalidate></form>
     </main>
 
-    <div id="toast-wrap" class="toast-wrap" aria-live="polite" aria-atomic="true"></div>
-    <script src="/static/js/create-event.js?v=20261203b"></script>
+    <script src="/static/js/halika.js?v=3"></script>
+    <script src="/static/js/event-form.js?v=3"></script>
+    <script src="/static/js/create-event.js?v=3"></script>
   </body>
 </html>

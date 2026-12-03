@@ -2,53 +2,47 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Halika — Events</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="/static/css/halika.css?v=20261203c" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Your events · Halika</title>
+    <meta name="theme-color" content="#f3f2ef" />
+    <link rel="stylesheet" href="/static/css/halika.css?v=3" />
   </head>
   <body>
-    <main class="page app-shell" data-active-tab="{{ACTIVE_TAB}}">
-      <header class="app-header">
-        <div>
-          <div class="wordmark">Halika</div>
-          <p class="muted">Your events</p>
+    <header class="nav">
+      <div class="wrap nav-inner">
+        <a class="wordmark" href="/events"><span class="wordmark-dot" aria-hidden="true"></span>halika</a>
+        <nav class="nav-links" aria-label="Main">
+          <a href="/events" aria-current="page">Events</a>
+          <a href="/discover">Discover</a>
+        </nav>
+        <div class="nav-actions">
+          <span class="nav-user">{{USER_EMAIL}}</span>
+          <button class="btn btn-ghost btn-sm" type="button" data-logout>Sign out</button>
         </div>
-        <div class="topbar-actions">
-          <a class="btn btn-secondary" href="/events/new">Create event</a>
-          <button id="logout-btn" class="btn btn-ghost" type="button">Sign out</button>
-        </div>
-      </header>
+      </div>
+    </header>
 
-      <nav class="tabs" aria-label="Event categories">
-        <a class="tab-link" data-tab="upcoming" href="/events/upcoming">Upcoming</a>
-        <a class="tab-link" data-tab="past" href="/events/past">Past</a>
-        <a class="tab-link" data-tab="drafts" href="/events/drafts">Drafts</a>
-        <a class="tab-link" data-tab="mine" href="/events/mine">My events</a>
+    <main class="wrap-mid" data-active-tab="{{ACTIVE_TAB}}" style="padding-bottom: 96px">
+      <div class="page-head">
+        <h1>Events</h1>
+        <a class="btn btn-primary" href="/events/new">
+          <svg class="icon" aria-hidden="true"><use href="/static/img/icons.svg#i-plus"></use></svg>Create event
+        </a>
+      </div>
+
+      <nav class="seg" aria-label="Filter events" style="margin-bottom: 24px">
+        <a href="/events/upcoming" data-tab="upcoming">Upcoming <span class="count" data-count="upcoming"></span></a>
+        <a href="/events/drafts" data-tab="drafts">Drafts <span class="count" data-count="drafts"></span></a>
+        <a href="/events/past" data-tab="past">Past <span class="count" data-count="past"></span></a>
       </nav>
 
-      <section id="events-region" class="stack-16" aria-live="polite">
-        <div id="events-skeleton" class="events-grid">
-          <div class="skeleton" style="height: 280px"></div>
-          <div class="skeleton" style="height: 280px"></div>
-          <div class="skeleton" style="height: 280px"></div>
-        </div>
-        <div id="events-grid" class="events-grid hidden"></div>
-        <div id="events-empty" class="empty-state hidden stack-16">
-          <h3>No events yet</h3>
-          <p class="muted">Create your first event to get started.</p>
-          <div><a class="btn btn-primary" href="/events/new">Create event</a></div>
-        </div>
-        <div id="events-error" class="card hidden stack-12">
-          <h3>Could not load events</h3>
-          <p class="muted">Please refresh and try again.</p>
-        </div>
-      </section>
+      <div id="list" class="timeline" aria-busy="true" aria-live="polite">
+        <div class="skeleton-row"></div>
+        <div class="skeleton-row"></div>
+      </div>
     </main>
 
-    <div id="toast-wrap" class="toast-wrap" aria-live="polite" aria-atomic="true"></div>
-    <script src="/static/js/events-tabs.js?v=20261203c"></script>
+    <script src="/static/js/halika.js?v=3"></script>
+    <script src="/static/js/events-tabs.js?v=3"></script>
   </body>
 </html>

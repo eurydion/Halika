@@ -1,125 +1,111 @@
 (function () {
-  const page = document.querySelector("main.page");
-  const activeTab = page?.dataset?.activeTab || "mine";
-  const tabs = Array.from(document.querySelectorAll(".tab-link"));
-  const skeleton = document.getElementById("events-skeleton");
-  const grid = document.getElementById("events-grid");
-  const empty = document.getElementById("events-empty");
-  const errorCard = document.getElementById("events-error");
-  const logoutBtn = document.getElementById("logout-btn");
-  const toastWrap = document.getElementById("toast-wrap");
+  const { api, esc, icon, cover, toast } = window.Halika;
+  const page = document.querySelector("main[data-active-tab]");
+  const tab = page?.dataset.activeTab || "upcoming";
+  const list = document.getElementById("list");
 
-  function escapeHtml(value) {
-    return String(value || "")
-      .replaceAll("&", "&amp;")
-      .replaceAll("<", "&lt;")
-      .replaceAll(">", "&gt;")
-      .replaceAll('"', "&quot;")
-      .replaceAll("'", "&#39;");
+  document.querySelectorAll("[data-tab]").forEach((link) => {
+    if (link.dataset.tab === tab) link.setAttribute("aria-current", "page");
+  });
+
+  const EMPTY = {
+    upcoming: {
+      title: "No upcoming events",
+      text: "Create an event, publish it, and share the link. Registrations will show up here.",
+      cta: true,
+    },
+    drafts: { title: "No drafts", text: "Events you save without publishing stay here until you're ready.", cta: true },
+    past: { title: "No past events yet", text: "Events move here after their date, along with any you archive.", cta: false },
+  };
+
+  function statusPill(event) {
+    if (event.status === "draft") return `<span class="pill pill-warn">Draft</span>`;
+    if (event.status === "archived") return `<span class="pill">Archived</span>`;
+    if (event.capacity && event.attendee_count >= event.capacity) return `<span class="pill">Full</span>`;
+    return "";
   }
 
-  function showToast(message, type) {
-    if (!toastWrap) return;
-    const el = document.createElement("div");
-    el.className = `toast ${type || ""}`;
-    el.textContent = message;
-    toastWrap.appendChild(el);
-    window.setTimeout(() => el.remove(), 2800);
-  }
-
-  function coverHtml(url) {
-    if (!url) return `<div class="event-cover no-image"></div>`;
-    return `<img class="event-cover" src="${escapeHtml(url)}" alt="Event cover" />`;
-  }
-
-  function eventCard(event) {
-    const statusPill = event.status === "draft" ? `<span class="pill">Draft</span>` : "";
+  function row(event) {
+    const going = event.capacity
+      ? `${event.attendee_count} / ${event.capacity} registered`
+      : `${event.attendee_count} registered`;
+    const checked = event.checked_in_count ? `<span>${icon("check")}${event.checked_in_count} checked in</span>` : "";
+    const where = event.location_type === "online" ? "Online" : event.location_text;
     return `
-      <article class="event-card">
-        ${coverHtml(event.cover_image_url)}
-        <div class="event-card-body">
-          ${statusPill}
-          <h3>${escapeHtml(event.name)}</h3>
-          <p class="event-meta">${escapeHtml(event.starts_at || "TBD")}</p>
-          <p class="event-meta">${escapeHtml(event.location_text || "TBD")}</p>
-          <p class="event-meta">${event.attendee_count} registered · ${event.checked_in_count} checked in</p>
-          <div class="event-actions">
-            <a class="btn btn-secondary" href="${event.details_url}" target="_blank" rel="noreferrer">Details</a>
-            <a class="btn btn-ghost" href="${event.register_url}" target="_blank" rel="noreferrer">Register form</a>
-            <a class="btn btn-ghost" href="${event.checkin_url}" target="_blank" rel="noreferrer">Check-in</a>
+      <a class="row-card" href="${esc(event.manage_url)}">
+        <div class="row-card-body">
+          <span class="row-time">${esc(event.time_label || "Time to be announced")}</span>
+          <h3>${esc(event.name)}</h3>
+          <div class="row-facts">
+            <span>${icon(event.location_type === "online" ? "globe" : "pin")}${esc(where || "No location")}</span>
+            <span>${icon("users")}${esc(going)}</span>
+            ${checked}
           </div>
+          <div class="row-pills">${statusPill(event)}</div>
         </div>
-      </article>
-    `;
+        ${cover(event, "cover-thumb")}
+      </a>`;
   }
 
-  function setLoading(state) {
-    if (state) {
-      skeleton.classList.remove("hidden");
-      grid.classList.add("hidden");
-      empty.classList.add("hidden");
-      errorCard.classList.add("hidden");
+  function groupByDay(events) {
+    const groups = [];
+    events.forEach((event) => {
+      const key = `${event.month} ${event.day}|${event.weekday}`;
+      const last = groups[groups.length - 1];
+      if (last && last.key === key) last.items.push(event);
+      else groups.push({ key, event, items: [event] });
+    });
+    return groups;
+  }
+
+  function render(events) {
+    if (!events.length) {
+      const e = EMPTY[tab] || EMPTY.upcoming;
+      list.innerHTML = `
+        <div class="empty">
+          <span class="tile">${icon("calendar")}</span>
+          <h3>${e.title}</h3>
+          <p>${e.text}</p>
+          ${e.cta ? `<a class="btn btn-primary" href="/events/new">${icon("plus")}Create event</a>` : ""}
+        </div>`;
       return;
     }
-    skeleton.classList.add("hidden");
+
+    list.innerHTML = groupByDay(events)
+      .map((group) => {
+        const ev = group.event;
+        const label = ev.month
+          ? `${ev.month.charAt(0)}${ev.month.slice(1).toLowerCase()} ${ev.day} <span>${esc(ev.weekday)}</span>`
+          : `<span>${esc(ev.date_label)}</span>`;
+        return `
+          <section class="day-group">
+            <div class="day-label">${label}</div>
+            <div class="rows">${group.items.map(row).join("")}</div>
+          </section>`;
+      })
+      .join("");
   }
 
-  async function loadEvents() {
-    setLoading(true);
-    try {
-      const response = await fetch(`/api/events?tab=${encodeURIComponent(activeTab)}`);
-      if (response.status === 401) {
-        window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname)}`);
-        return;
-      }
-      if (!response.ok) {
-        throw new Error("failed");
-      }
-
-      const data = await response.json();
-      const events = data.events || [];
-
-      setLoading(false);
-      if (!events.length) {
-        empty.classList.remove("hidden");
-        grid.classList.add("hidden");
-        return;
-      }
-
-      grid.innerHTML = events.map(eventCard).join("");
-      grid.classList.remove("hidden");
-      empty.classList.add("hidden");
-    } catch (error) {
-      setLoading(false);
-      grid.classList.add("hidden");
-      empty.classList.add("hidden");
-      errorCard.classList.remove("hidden");
+  async function load() {
+    const { ok, data } = await api(`/api/events?tab=${encodeURIComponent(tab)}`);
+    list.removeAttribute("aria-busy");
+    if (!ok) {
+      list.innerHTML = `<div class="empty"><span class="tile">${icon("alert")}</span><h3>Couldn't load your events</h3><p>${esc(data.message || "Refresh the page to try again.")}</p></div>`;
+      return;
     }
+    Object.entries(data.counts || {}).forEach(([key, value]) => {
+      const slot = document.querySelector(`[data-count="${key}"]`);
+      if (slot) slot.textContent = value ? String(value) : "";
+    });
+    render(data.events || []);
   }
-
-  tabs.forEach((tab) => {
-    if (tab.dataset.tab === activeTab) {
-      tab.classList.add("active");
-      tab.setAttribute("aria-current", "page");
-    }
-  });
-
-  logoutBtn?.addEventListener("click", async () => {
-    await fetch("/api/auth/logout", { method: "POST" });
-    window.location.assign("/login");
-  });
 
   const params = new URLSearchParams(window.location.search);
-  const toast = params.get("toast");
-  if (toast === "published") {
-    showToast("Event published.", "success");
-  } else if (toast === "saved") {
-    showToast("Draft saved.", "success");
-  } else if (toast === "archived") {
-    showToast("Event archived.", "success");
-  } else if (toast === "deleted") {
-    showToast("Event deleted.", "success");
+  const flash = { archived: "Event archived", deleted: "Event deleted" }[params.get("toast")];
+  if (flash) {
+    toast(flash);
+    history.replaceState(null, "", window.location.pathname);
   }
 
-  loadEvents();
+  load();
 })();

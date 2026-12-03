@@ -2,26 +2,31 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Halika — Page not found</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="/static/css/halika.css?v=20261203b" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Page not found · Halika</title>
+    <meta name="theme-color" content="#f3f2ef" />
+    <link rel="stylesheet" href="/static/css/halika.css?v=3" />
   </head>
   <body>
-    <main class="page page-compact">
-      <section class="card stack-16" aria-live="polite">
-        <div class="pill">404</div>
-        <h1 style="font-size: 2rem">Page not found</h1>
+    <header class="nav">
+      <div class="wrap nav-inner">
+        <a class="wordmark" href="/"><span class="wordmark-dot" aria-hidden="true"></span>halika</a>
+        <nav class="nav-links" aria-label="Main"><a href="/discover">Discover</a></nav>
+      </div>
+    </header>
+    <main class="wrap-narrow notfound">
+      <div class="stack" style="--gap: 14px">
+        <p class="big" aria-hidden="true">404</p>
+        <h1 style="font-size: 1.6rem">We couldn't find that page</h1>
         <p class="muted">
-          We couldn't find <code>{{REQUEST_PATH}}</code>. The page may have moved or the link may be incorrect.
+          <code>{{REQUEST_PATH}}</code> doesn't exist. If someone shared an event link with you, the event may be
+          unpublished or the link may have a typo.
         </p>
-        <div class="actions-row">
-          <a class="btn btn-primary" href="/">Go home</a>
-          <button class="btn btn-secondary" type="button" onclick="window.history.back()">Go back</button>
+        <div class="editor-actions" style="justify-content: center; margin-top: 8px">
+          <a class="btn btn-primary" href="/discover">Browse events</a>
+          <a class="btn btn-secondary" href="/">Go home</a>
         </div>
-      </section>
+      </div>
     </main>
   </body>
 </html>
