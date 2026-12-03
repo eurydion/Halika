@@ -205,15 +205,33 @@ def _get_default_event() -> sqlite3.Row | None:
 def _event_context(event: sqlite3.Row) -> dict[str, str]:
     location = event["location_text"] or event["venue"] or "TBD"
     display_date = event["starts_at"] or event["event_date"] or "TBD"
+    starts_at_input = ""
+    if isinstance(display_date, str) and "T" in display_date:
+        starts_at_input = display_date[:16]
     return {
         "EVENT_NAME": event["name"],
         "EVENT_DATE": display_date,
+        "EVENT_STARTS_AT_INPUT": starts_at_input,
         "EVENT_VENUE": location,
+        "EVENT_DESCRIPTION": event["description"] or "",
+        "EVENT_COVER_IMAGE_URL": event["cover_image_url"] or "",
+        "EVENT_CAPACITY": "" if event["capacity"] is None else str(event["capacity"]),
+        "EVENT_LOCATION_TYPE": event["location_type"] or "in_person",
         "EVENT_SLUG": event["slug"],
+        "EVENT_DETAILS_URL": f"/e/{event['slug']}",
+        "EVENT_REGISTER_URL": f"/e/{event['slug']}/register",
         "REGISTER_ENDPOINT": f"/api/e/{event['slug']}/register",
         "SUCCESS_URL": f"/e/{event['slug']}/success",
         "CHECKIN_API_ENDPOINT": f"/api/e/{event['slug']}/checkin",
+        "EVENT_CHECKIN_PAGE_URL": f"/e/{event['slug']}/checkin",
     }
+
+
+def _can_manage_event(event: sqlite3.Row, email: str | None) -> bool:
+    if not email:
+        return False
+    owner = event["created_by"]
+    return owner is None or owner == email
 
 
 def _serialize_event(row: sqlite3.Row) -> dict[str, object]:
@@ -237,7 +255,8 @@ def _serialize_event(row: sqlite3.Row) -> dict[str, object]:
         "updated_at": row["updated_at"],
         "attendee_count": int(row["attendee_count"] or 0),
         "checked_in_count": int(row["checked_in_count"] or 0),
-        "register_url": f"/e/{row['slug']}",
+        "details_url": f"/e/{row['slug']}",
+        "register_url": f"/e/{row['slug']}/register",
         "checkin_url": f"/e/{row['slug']}/checkin",
     }
 
@@ -899,11 +918,192 @@ async def create_event(request: Request):
     return _create_event_from_payload(body, auth)
 
 
-@app.get("/e/{slug}")
-def event_register_page(slug: str):
+@app.patch("/api/events/{slug}")
+async def update_event(slug: str, request: Request):
+    auth = _require_auth_json(request)
+    if isinstance(auth, JSONResponse):
+        return auth
+
     event = _get_event_by_slug(slug)
-    if not event or event["status"] != "published":
+    if not event:
+        return JSONResponse(status_code=404, content={"message": "Event not found."})
+    if not _can_manage_event(event, auth):
+        return JSONResponse(status_code=403, content={"message": "Forbidden."})
+
+    try:
+        body = await request.json()
+    except Exception:
+        return JSONResponse(status_code=400, content={"message": "Invalid JSON payload."})
+    if not isinstance(body, dict):
+        return JSONResponse(status_code=400, content={"message": "Invalid JSON payload."})
+
+    name = str(body.get("name", event["name"])).strip()
+    starts_at = str(body.get("starts_at", event["starts_at"] or event["event_date"])).strip()
+    location_type = str(body.get("location_type", event["location_type"] or "in_person")).strip().lower()
+    location_text = str(body.get("location_text", event["location_text"] or event["venue"])).strip()
+    description = str(body.get("description", event["description"] or "")).strip()
+    cover_image_url = str(body.get("cover_image_url", event["cover_image_url"] or "")).strip()
+    status = str(body.get("status", event["status"] or "published")).strip().lower()
+
+    raw_capacity = body.get("capacity", event["capacity"])
+    try:
+        capacity = int(raw_capacity) if raw_capacity not in (None, "") else None
+    except Exception:
+        return JSONResponse(status_code=422, content={"errors": {"capacity": "Capacity must be a number."}})
+
+    errors: dict[str, str] = {}
+    if len(name) < 3:
+        errors["name"] = "Event name must be at least 3 characters."
+    if not starts_at:
+        errors["starts_at"] = "Date and time are required."
+    if location_type not in ("in_person", "online"):
+        errors["location_type"] = "Location type must be in_person or online."
+    if not location_text:
+        errors["location_text"] = "Location is required."
+    if status not in ("draft", "published", "archived"):
+        errors["status"] = "Status must be draft, published, or archived."
+    if capacity is not None and capacity < 1:
+        errors["capacity"] = "Capacity must be at least 1."
+    if cover_image_url and not (
+        cover_image_url.startswith("http://")
+        or cover_image_url.startswith("https://")
+        or cover_image_url.startswith("/")
+    ):
+        errors["cover_image_url"] = "Cover image must be an absolute URL or root-relative path."
+    if errors:
+        return JSONResponse(status_code=422, content={"errors": errors})
+
+    now = datetime.now(timezone.utc).isoformat()
+    is_published = 1 if status == "published" else 0
+
+    conn = get_connection()
+    try:
+        conn.execute(
+            """
+            UPDATE events
+            SET name = ?,
+                starts_at = ?,
+                event_date = ?,
+                location_type = ?,
+                location_text = ?,
+                venue = ?,
+                description = ?,
+                cover_image_url = ?,
+                capacity = ?,
+                status = ?,
+                is_published = ?,
+                updated_at = ?
+            WHERE slug = ?
+            """,
+            (
+                name,
+                starts_at,
+                starts_at,
+                location_type,
+                location_text,
+                location_text,
+                description,
+                cover_image_url,
+                capacity,
+                status,
+                is_published,
+                now,
+                slug,
+            ),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+    return JSONResponse(content={"message": "Event updated.", "status": status})
+
+
+@app.post("/api/events/{slug}/archive")
+def archive_event(slug: str, request: Request):
+    auth = _require_auth_json(request)
+    if isinstance(auth, JSONResponse):
+        return auth
+
+    event = _get_event_by_slug(slug)
+    if not event:
+        return JSONResponse(status_code=404, content={"message": "Event not found."})
+    if not _can_manage_event(event, auth):
+        return JSONResponse(status_code=403, content={"message": "Forbidden."})
+
+    conn = get_connection()
+    try:
+        conn.execute(
+            """
+            UPDATE events
+            SET status = 'archived', is_published = 0, updated_at = ?
+            WHERE slug = ?
+            """,
+            (datetime.now(timezone.utc).isoformat(), slug),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+    return JSONResponse(content={"message": "Event archived."})
+
+
+@app.delete("/api/events/{slug}")
+def delete_event(slug: str, request: Request):
+    auth = _require_auth_json(request)
+    if isinstance(auth, JSONResponse):
+        return auth
+
+    event = _get_event_by_slug(slug)
+    if not event:
+        return JSONResponse(status_code=404, content={"message": "Event not found."})
+    if not _can_manage_event(event, auth):
+        return JSONResponse(status_code=403, content={"message": "Forbidden."})
+
+    conn = get_connection()
+    try:
+        conn.execute("DELETE FROM attendees WHERE event_id = ?", (event["id"],))
+        conn.execute("DELETE FROM events WHERE id = ?", (event["id"],))
+        conn.commit()
+    finally:
+        conn.close()
+
+    return JSONResponse(content={"message": "Event deleted."})
+
+
+@app.get("/e/{slug}")
+def event_details_page(slug: str, request: Request):
+    event = _get_event_by_slug(slug)
+    if not event:
         return _not_found_page(f"/e/{slug}")
+
+    email = _get_authenticated_email(request)
+    can_manage = _can_manage_event(event, email)
+    if event["status"] != "published" and not can_manage:
+        return _not_found_page(f"/e/{slug}")
+
+    return HTMLResponse(
+        render_template(
+            "event-details.html",
+            {
+                **_event_context(event),
+                "CAN_MANAGE": "1" if can_manage else "0",
+                "MANAGE_API_ENDPOINT": f"/api/events/{event['slug']}",
+            },
+        )
+    )
+
+
+@app.get("/e/{slug}/register")
+def event_register_page(slug: str, request: Request):
+    event = _get_event_by_slug(slug)
+    if not event:
+        return _not_found_page(f"/e/{slug}/register")
+
+    email = _get_authenticated_email(request)
+    can_manage = _can_manage_event(event, email)
+    if event["status"] != "published" and not can_manage:
+        return _not_found_page(f"/e/{slug}/register")
+
     return HTMLResponse(render_template("index.html", _event_context(event)))
 
 

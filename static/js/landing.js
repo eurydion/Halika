@@ -29,7 +29,7 @@
           <p class="event-meta">${escapeHtml(event.starts_at || "TBD")}</p>
           <p class="event-meta">${escapeHtml(event.location_text || "TBD")}</p>
           <div class="event-actions">
-            <a class="btn btn-primary" href="${escapeHtml(event.register_url)}">View event</a>
+            <a class="btn btn-primary" href="${escapeHtml(event.details_url || event.register_url)}">View event</a>
           </div>
         </div>
       </article>

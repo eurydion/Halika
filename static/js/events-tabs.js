@@ -44,7 +44,8 @@
           <p class="event-meta">${escapeHtml(event.location_text || "TBD")}</p>
           <p class="event-meta">${event.attendee_count} registered · ${event.checked_in_count} checked in</p>
           <div class="event-actions">
-            <a class="btn btn-secondary" href="${event.register_url}" target="_blank" rel="noreferrer">Open page</a>
+            <a class="btn btn-secondary" href="${event.details_url}" target="_blank" rel="noreferrer">Details</a>
+            <a class="btn btn-ghost" href="${event.register_url}" target="_blank" rel="noreferrer">Register form</a>
             <a class="btn btn-ghost" href="${event.checkin_url}" target="_blank" rel="noreferrer">Check-in</a>
           </div>
         </div>
@@ -114,6 +115,10 @@
     showToast("Event published.", "success");
   } else if (toast === "saved") {
     showToast("Draft saved.", "success");
+  } else if (toast === "archived") {
+    showToast("Event archived.", "success");
+  } else if (toast === "deleted") {
+    showToast("Event deleted.", "success");
   }
 
   loadEvents();

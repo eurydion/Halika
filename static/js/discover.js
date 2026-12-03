@@ -30,7 +30,7 @@
           <p class="event-meta">${escapeHtml(event.location_text || "TBD")}</p>
           <p class="event-meta">${Number(event.attendee_count || 0)} registered</p>
           <div class="event-actions">
-            <a class="btn btn-primary" href="${escapeHtml(event.register_url)}">View event</a>
+            <a class="btn btn-primary" href="${escapeHtml(event.details_url || event.register_url)}">View event</a>
             <a class="btn btn-secondary" href="${escapeHtml(event.checkin_url)}" target="_blank" rel="noreferrer">Check-in page</a>
           </div>
         </div>
